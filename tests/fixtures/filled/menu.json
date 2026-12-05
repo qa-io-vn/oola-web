@@ -1,0 +1,45 @@
+{
+  "_test_only": "TEST FIXTURE ONLY. Drink names and prices are invented for the tests; none of them is the real menu.",
+  "note": { "vi": "Ghi chú thử về giá.", "en": "A test note about prices." },
+  "options": {
+    "sugar": [0, 30, 50, 70, 100],
+    "ice": [{ "vi": "Không đá", "en": "No ice" }, { "vi": "Ít đá", "en": "Less ice" }, { "vi": "Vừa", "en": "Regular" }, { "vi": "Nhiều đá", "en": "Extra ice" }],
+    "size": [{ "vi": "Vừa", "en": "Regular" }, { "vi": "Lớn", "en": "Large" }]
+  },
+  "toppings": [
+    { "vi": "Topping thử A", "en": "Test topping A", "price": 5000 },
+    { "vi": "Topping thử B", "en": "Test topping B", "price": 7000 }
+  ],
+  "categories": [
+    {
+      "id": "nhom-mot",
+      "vi": "Nhóm thử một",
+      "en": "Test group one",
+      "art": "trasua",
+      "items": [
+        { "vi": "Ly thử một", "en": "Test drink one", "price": 35000, "priceLarge": 42000, "featured": true },
+        { "vi": "Ly thử hai", "en": "Test drink two", "price": 38000, "desc": { "vi": "Mô tả thử.", "en": "A test description." } },
+        { "vi": "Ly thử ba", "en": null, "price": null }
+      ]
+    },
+    {
+      "id": "nhom-hai",
+      "vi": "Nhóm thử hai",
+      "en": "Test group two",
+      "art": "traicay",
+      "items": [
+        { "vi": "Ly thử bốn", "en": "Test drink four", "price": 40000, "featured": true },
+        { "vi": "Ly thử năm", "en": "Test drink five", "price": 40000, "art": "matcha", "featured": true }
+      ]
+    },
+    {
+      "id": "nhom-ba",
+      "vi": "Nhóm thử ba",
+      "en": "Test group three",
+      "items": [
+        { "vi": "Ly thử sáu", "en": "Test drink six", "price": 30000, "art": "tranong", "featured": true },
+        { "vi": "Ly thử bảy", "en": "Test drink seven", "price": 45000, "art": "daxay" }
+      ]
+    }
+  ]
+}
