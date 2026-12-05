@@ -205,7 +205,9 @@ dd a { color: var(--highlight); }
 
 .nf { padding-top: 56px; padding-bottom: 72px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
 .nf h1 { font-size: 44px; }
-.nf .en { font-size: 13.5px; color: var(--ink-muted); }
+.nf p { font-size: 18px; }
+/* the English line: 13.5/18 = 0.75 */
+.nf p.en { font-size: 13.5px; color: var(--ink-muted); }
 .nf .cta { justify-content: center; }
 
 /* ---------- footer: pearl brown, the wordmark in its dark colours ---------- */
