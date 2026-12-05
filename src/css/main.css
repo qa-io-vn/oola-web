@@ -291,3 +291,8 @@ dd a { color: var(--highlight); }
   .foot-links { justify-content: flex-start; }
   .s h2, .sub, .page-h h1, .hero h1, dd { overflow-wrap: anywhere; }
 }
+
+/* at night the drawings sit on the theme's art plate (cream), so their pearl-brown outlines keep their contrast */
+@media (prefers-color-scheme: dark) {
+  .cups li, .dish .pl, .row .pl { background: var(--art-plate); }
+}
