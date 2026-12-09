@@ -57,8 +57,8 @@ describe('hours: HH:MM 24-hour, days 0 (Sunday) to 6 (Saturday)', () => {
 
 describe('links: https only, and only the expected host', () => {
   const cases = {
-    zalo: { good: ['https://zalo.me/0900000000', 'https://zalo.me/oola.ecopark'], bad: ['http://zalo.me/0900000000', 'https://zalo.me.evil.vn/x', 'https://evil.vn/zalo.me/x', 'javascript:alert(1)', 'zalo.me/0900', 'https://zalo.me/a b', 'https://zalo.me/"x'] },
-    facebook: { good: ['https://www.facebook.com/oola', 'https://facebook.com/oola.ecopark', 'https://m.facebook.com/oola'], bad: ['http://www.facebook.com/oola', 'https://facebook.com.evil.vn/x', 'data:text/html,hi', 'https://www.facebook.com/'] },
+    zalo: { good: ['https://zalo.me/0900000000', 'https://zalo.me/ten-thu.vi-du'], bad: ['http://zalo.me/0900000000', 'https://zalo.me.evil.vn/x', 'https://evil.vn/zalo.me/x', 'javascript:alert(1)', 'zalo.me/0900', 'https://zalo.me/a b', 'https://zalo.me/"x'] },
+    facebook: { good: ['https://www.facebook.com/ten-thu', 'https://facebook.com/ten-thu.vi-du', 'https://m.facebook.com/ten-thu'], bad: ['http://www.facebook.com/ten-thu', 'https://facebook.com.evil.vn/x', 'data:text/html,hi', 'https://www.facebook.com/'] },
     mapsLink: { good: ['https://maps.app.goo.gl/abc123', 'https://www.google.com/maps/place/Ecopark'], bad: ['https://maps.app.goo.gl/abc123?g_st=ic', 'http://maps.app.goo.gl/abc', 'https://maps.evil.vn/abc', 'javascript:x', 'https://maps.app.goo.gl/abc#x'] },
   };
   for (const [k, c] of Object.entries(cases)) {
