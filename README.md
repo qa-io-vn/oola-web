@@ -78,6 +78,7 @@ Món chưa có giá thì không hiện giá (không bao giờ hiện `[GIÁ]` ha
 | Ghé Oola | có địa chỉ, giờ, điện thoại, Zalo hoặc liên kết bản đồ |
 | Hình bản đồ vẽ | có địa chỉ hoặc `mapsLink` (hình chỉ là tranh, bấm vào mở Google Maps thật) |
 | Dòng pháp lý chân trang | có `legalName`, địa chỉ hoặc điện thoại |
+| Dòng mô tả của trang Thực đơn và trang Tìm quán (hiện ở kết quả tìm kiếm và khi gửi liên kết qua Zalo, Facebook) | trang còn trống thì mô tả cũng chỉ ghi câu “sẽ đăng sớm”; có thực đơn, hoặc có thông tin quán, thì ghi mô tả đầy đủ của trang đó |
 
 Chữ trong ngoặc vuông viết hoa kiểu `[SĐT]`, `[ĐỊA CHỈ THẬT]` được coi như còn trống, nên phần đó vẫn ẩn.
 
@@ -92,7 +93,8 @@ pnpm install
 pnpm build          # data/ + src/ -> dist/
 pnpm serve          # http://localhost:4173/oola-web/ (phục vụ dist/ như GitHub Pages)
 pnpm preview        # dựng rồi phục vụ
-pnpm test           # dựng, kiểm tra liên kết, kiểm tra HTML, unit test, Playwright
+pnpm test           # dựng, quét khóa bí mật, kiểm tra liên kết, kiểm tra HTML, unit test, Playwright
+pnpm check:secrets  # quét khóa bí mật trong các tệp của kho và trong dist/ (chạy sau pnpm build)
 pnpm import-kit     # chép lại logo, hình vẽ, biểu tượng, theme từ bộ nhận diện (khi bộ nhận diện đổi)
 pnpm og             # vẽ lại ảnh chia sẻ src/static/og.png (1200 × 630)
 node scripts/screenshots.mjs <thư mục> [dist|dist-filled] [trang@rộng[@dark] …]   # ảnh chụp để xem bằng mắt
@@ -113,17 +115,21 @@ npx -y pnpm@9.15.3 install && npx -y pnpm@9.15.3 preview
 | Dựng | `pnpm build` | Dữ liệu sai bị từ chối kèm lời giải thích |
 | Liên kết | `pnpm check:links` | Mọi liên kết, hình, `#id`, `url()` trong CSS, canonical, hreflang, sitemap, Open Graph trỏ tới tệp có thật; không liên kết bắt đầu bằng `/`; không tệp thừa; mọi hình có `alt`, `width`, `height` |
 | HTML | `pnpm check:html` | `html-validate` trên mọi trang |
-| Unit | `pnpm test:unit` | Kiểm tra dữ liệu theo lớp tương đương và giá trị biên (số điện thoại 9/10/11/12 chữ số, giờ `00:00`/`23:59`/`24:00`, ngày 0/6/7, mức đường 0/100/101, giá 499/500/10.000.000, liên kết chỉ `https` đúng tên miền, từ chối `javascript:`, `http:`); bảng quyết định ẩn/hiện từng phần; bản dựng trống, bản dựng đủ, dữ liệu độc (thẻ `<script>` trong tên món) đều được thoát ký tự |
-| End to end | `pnpm test:e2e` | Mọi trang ở 1440 px và 390 px, ở cả bản trống (`tests/fixtures/empty/`) lẫn bản đủ (`tests/fixtures/filled/`, **dữ liệu bịa chỉ để test**): tải sạch, nút VI/EN hai chiều, menu điện thoại, Tab hiện viền focus, không tràn ngang ở 360 và 390 px, tiếng Anh ≤ 3/4 tiếng Việt, mọi liên kết nội bộ trả 200, trang 404, axe (WCAG 2.2 AA) ở theme sáng và tối |
+| Khóa bí mật | `pnpm check:secrets` | Không tệp nào của kho hay của bản dựng chứa thứ trông giống khóa API, token, khóa riêng, mật khẩu hay địa chỉ có kèm mật khẩu. Có thì lệnh dừng, chỉ báo tệp, dòng và loại, **không in giá trị**. Thư mục dựng không có thì lệnh cũng dừng. `node scripts/check-secrets.mjs --history` quét thêm mọi phiên bản cũ của mọi tệp trong lịch sử git và lời ghi commit: chạy một lần trước lần đẩy đầu tiên lên kho công khai, vì kho công khai cho xem toàn bộ lịch sử |
+| Unit | `pnpm test:unit` | Kiểm tra dữ liệu theo lớp tương đương và giá trị biên (số điện thoại 9/10/11/12 chữ số, giờ `00:00`/`23:59`/`24:00`, ngày 0/6/7, mức đường 0/100/101, giá 499/500/10.000.000, liên kết chỉ `https` đúng tên miền, từ chối `javascript:`, `http:`); bảng quyết định ẩn/hiện từng phần; bản dựng trống, bản dựng đủ, dữ liệu độc (thẻ `<script>` trong tên món) đều được thoát ký tự; dòng mô tả của từng trang theo đúng những gì trang đó đang hiện; bộ quét khóa bí mật (mỗi loại khóa một mẫu ghép lúc chạy, thiếu một ký tự thì không tính, không bao giờ in giá trị) |
+| End to end | `pnpm test:e2e` | Mọi trang ở 1440 px và 390 px, ở cả bản trống (`tests/fixtures/empty/`) lẫn bản đủ (`tests/fixtures/filled/`, **dữ liệu bịa chỉ để test**): tải sạch, nút VI/EN hai chiều, menu điện thoại, Tab hiện viền focus, không tràn ngang ở 360 và 390 px, tiếng Anh ≤ 3/4 tiếng Việt, mọi liên kết nội bộ trả 200, trang 404 (kể cả nút “Bỏ qua, tới nội dung” của nó), nút và liên kết trên điện thoại rộng và cao ít nhất 44 px, tắt JavaScript vẫn tới được mọi trang và không có nút bấm không ra gì, axe (WCAG 2.2 AA) ở theme sáng và tối |
 | Bảo mật | trong `test:e2e` | CSP chặt (`default-src 'none'`, không máy chủ ngoài), không mã hay style viết thẳng trong trang, không `onclick`, liên kết ngoài có `rel="noopener noreferrer"`, bản trống không có ngoặc vuông, chữ “mẫu”/“sample”, đặt món, giỏ hàng hay số tài khoản; quét khóa bí mật trong kho và bản dựng; không gọi mạng ra ngoài, không cookie, không lưu trữ |
 
 Cài trình duyệt cho Playwright một lần: `pnpm exec playwright install chromium`.
 
 ## Kỹ thuật
 
-- HTML tĩnh, một tệp CSS, một tệp JS nhỏ (`site.js`: menu điện thoại, dòng “đang mở”, nhóm món đang đọc). Không framework, không theo dõi, không CDN, không cookie.
+- HTML tĩnh, một tệp CSS, một tệp JS nhỏ (`site.js`: menu điện thoại, dòng “đang mở”, nhóm món đang đọc, nút “Bỏ qua, tới nội dung” của trang 404). Không framework, không theo dõi, không CDN, không cookie. Tắt JavaScript thì mọi trang vẫn đọc được và đi lại được.
 - **Không dùng phông web.** Chữ thường là phông của máy (Android Roboto, iPhone SF, Windows Segoe UI), như bộ nhận diện. Chữ “oola” và dòng “TRÀ · ĐỒ UỐNG · ECOPARK” của logo là nét vẽ SVG của bộ nhận diện, không cần tệp phông nào, nên kho không có tệp phông hay giấy phép OFL.
 - `scripts/import-kit.mjs` chép từ bộ nhận diện: logo (`wordmark*.svg`, `mark*.svg`, `lockup-stacked.svg`), bản chữ màu tối cho ban đêm, năm hình ly, hình bản đồ vẽ, vòng sóng, biểu tượng app khách (favicon, biểu tượng iPhone) và `data/theme.json` (35 khóa, sáng và tối). Bộ nhận diện vẫn là nguồn; trang không đọc thẳng bộ nhận diện.
+- **Nguồn gốc hình ảnh.** Logo, năm hình ly, hình bản đồ vẽ, vòng sóng, favicon, biểu tượng iPhone và ảnh chia sẻ `og.png` đều được vẽ riêng cho Oola bằng mã SVG của bộ nhận diện (`_src/lib.mjs`, `_src/art.mjs`). Không có ảnh chụp, ảnh mua, ảnh tải về hay bộ biểu tượng của bên thứ ba, nên không có giấy phép hình ảnh nào phải ghi kèm. Chữ trong `og.png` được vẽ bằng phông hệ thống của máy tạo ảnh (Windows: Segoe UI); ảnh chỉ là điểm ảnh, không kèm tệp phông. Các tệp PNG không mang siêu dữ liệu (chỉ có IHDR, IDAT, IEND).
+- **Thư viện bên thứ ba chỉ dùng để kiểm tra**, không có gì của chúng nằm trong `dist/`: Playwright (Apache-2.0), axe-core và `@axe-core/playwright` (MPL-2.0), html-validate (MIT).
+- Kho chưa kèm tệp giấy phép (`LICENSE`): khi không có giấy phép thì mặc định là giữ mọi quyền, tức người khác xem được nhưng không được phép dùng lại mã, logo hay hình vẽ. Có thêm giấy phép hay không là việc chủ quán quyết định.
 - Theme sáng và tối theo cài đặt của máy (`prefers-color-scheme`).
 - Dữ liệu schema.org `FoodEstablishment` chỉ ghi những gì đã có trong `data/`.
-- `.github/workflows/pages.yml` chỉ đăng khi bấm tay (Actions → Deploy to GitHub Pages); `test.yml` chạy toàn bộ kiểm tra. Cả hai chỉ chạy khi kho đã có trên GitHub, việc này chờ chủ quán đồng ý.
+- `.github/workflows/pages.yml` chỉ đăng khi bấm tay (Actions → Deploy to GitHub Pages). Nó dựng, quét khóa bí mật, kiểm tra liên kết và HTML; một bước hỏng thì không đăng gì. `test.yml` chạy toàn bộ kiểm tra mỗi lần đẩy lên `main` (không đăng gì). Cả hai chỉ chạy khi kho đã có trên GitHub, việc này chờ chủ quán đồng ý.
