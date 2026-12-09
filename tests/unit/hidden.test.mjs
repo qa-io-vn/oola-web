@@ -171,3 +171,41 @@ describe('decision table: menu and find pages', () => {
     assert.match(render({ address: 'Số 1' })['thuc-don.html'].split('</header>')[0], /google\.com\/maps\/search\/\?api=1&amp;query=S%E1%BB%91%201/);
   });
 });
+
+// ISTQB decision table: page (home, menu, find) x "its own facts are known" -> the description in <head>, which search
+// results and link previews show. Error guessing: a preview that promises a menu, an address or opening hours while
+// the page itself only says "posted soon"; a fact of one page switching the description of another.
+describe('decision table: the description of a page promises only what the page shows', () => {
+  const desc = (html) => html.match(/<meta name="description" content="([^"]*)">/)[1];
+  const ogDesc = (html) => html.match(/<meta property="og:description" content="([^"]*)">/)[1];
+  const PHONE = { phone: '0900 000 000' };
+  const rows = [
+    // page, the shop's facts, the menu, the description expected
+    ['thuc-don.html', {}, {}, S.vi.soon.menu],
+    ['en/menu.html', {}, {}, S.en.soon.menu],
+    ['thuc-don.html', HOURS, {}, S.vi.soon.menu],
+    ['thuc-don.html', {}, ONE_DRINK, S.vi.descriptions.menu],
+    ['en/menu.html', {}, ONE_DRINK, S.en.descriptions.menu],
+    ['tim-quan.html', {}, {}, `${S.vi.findLead} ${S.vi.soon.place}`],
+    ['en/find-us.html', {}, {}, `${S.en.findLead} ${S.en.soon.place}`],
+    ['tim-quan.html', {}, ONE_DRINK, `${S.vi.findLead} ${S.vi.soon.place}`],
+    ['tim-quan.html', HOURS, {}, S.vi.descriptions.find],
+    ['en/find-us.html', PHONE, {}, S.en.descriptions.find],
+    ['index.html', {}, {}, S.vi.descriptions.home],
+    ['en/index.html', HOURS, ONE_DRINK, S.en.descriptions.home],
+  ];
+  for (const [file, shop, menu, expected] of rows) {
+    test(`${file} with ${JSON.stringify(Object.keys(shop))} and ${menu.categories ? 'a drink' : 'no menu'}`, () => {
+      const html = render(shop, menu)[file];
+      assert.equal(desc(html), expected);
+      assert.equal(ogDesc(html), expected, 'the link preview says the same as the search result');
+    });
+  }
+  test('with nothing given, no description speaks of a menu to read, of an address or of directions as if they were there', () => {
+    const pages = render();
+    for (const f of ['thuc-don.html', 'en/menu.html', 'tim-quan.html', 'en/find-us.html']) {
+      assert.match(desc(pages[f]), /sẽ đăng sớm|will be posted soon/, f);
+      assert.doesNotMatch(desc(pages[f]), /chỉ đường|directions|Thực đơn của Oola|The menu of Oola/, f);
+    }
+  });
+});

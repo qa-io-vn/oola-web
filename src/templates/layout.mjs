@@ -112,6 +112,18 @@ function footer(d, lang) {
 }
 
 /**
+ * The description for search results and link previews (Zalo, Facebook). While the menu page or the find page still
+ * only says "posted soon", its description says the same: it never promises a menu, an address or opening hours that
+ * the page does not show yet.
+ */
+export function descriptionOf(d, page) {
+  const t = S[page.lang];
+  if (page.key === 'menu' && !d.known.menu) return t.soon.menu;
+  if (page.key === 'find' && !d.known.find) return `${t.findLead} ${t.soon.place}`;
+  return page.description;
+}
+
+/**
  * The whole document. page: { key, file, lang, title, description, notFound }.
  * Every link is relative, so the same output works under https://owner.github.io/repo/ and at a domain root;
  * only 404.html carries <base href="basePath">, because GitHub Pages serves it at any depth.
@@ -128,6 +140,7 @@ export function layout(d, page, body) {
     : LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${pageUrl(site.url, entry[l])}">`).join('\n') + `\n<link rel="alternate" hreflang="x-default" href="${pageUrl(site.url, entry.vi)}">`;
   const r = rootOf(lang);
   const hours = page.key === 'home' || page.key === 'find' ? d.shop.hours.map((x) => ({ days: x.days, open: x.open, close: x.close })) : [];
+  const description = descriptionOf(d, page);
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
@@ -137,14 +150,14 @@ ${page.notFound ? `<base href="${esc(site.basePath)}">\n` : ''}<meta name="viewp
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light dark">
 <title>${esc(page.title)}</title>
-<meta name="description" content="${esc(page.description)}">
+<meta name="description" content="${esc(description)}">
 ${page.notFound ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(url)}">\n${alternates}`}
 <meta name="theme-color" content="${esc(site.themeColor)}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(site.name)}">
 <meta property="og:locale" content="${lang === 'vi' ? 'vi_VN' : 'en_GB'}">
 <meta property="og:title" content="${esc(page.title)}">
-<meta property="og:description" content="${esc(page.description)}">
+<meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(url)}">
 <meta property="og:image" content="${esc(og)}">
 <meta property="og:image:width" content="1200">
