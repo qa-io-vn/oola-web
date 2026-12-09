@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, expect, PAGES, BUILDS, SITE_URL, ANY_TOKEN, FORBIDDEN, isPhone } from './fixtures.js';
+import { findSecrets } from '../../scripts/secret-patterns.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const htmlFiles = async (dir) => (await readdir(dir, { recursive: true })).map(String).filter((f) => f.endsWith('.html'));
@@ -72,18 +73,14 @@ test.describe('static checks on the built output', () => {
   });
 
   test('no secrets, keys or tokens in tracked files or in the output', async () => {
-    const patterns = [
-      /AKIA[0-9A-Z]{16}/, /AIza[0-9A-Za-z_-]{35}/, /sk_(live|test)_[0-9a-zA-Z]{16,}/, /ghp_[0-9A-Za-z]{30,}/, /github_pat_[0-9A-Za-z_]{30,}/,
-      /xox[baprs]-[0-9A-Za-z-]{10,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{10,}/,
-      /sb_(publishable|secret)_[A-Za-z0-9_-]{10,}/, /(api[_-]?key|secret|passw(or)?d|token)\s*[:=]\s*["'][^"']{12,}["']/i,
-    ];
+    // the same list as the gate of the build and of the Pages workflow (scripts/check-secrets.mjs)
     let files = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n').filter((f) => /\.(m?js|json|html|css|md|yml|yaml|svg|txt|xml)$/.test(f) && f !== 'pnpm-lock.yaml');
     for (const out of ['dist', 'dist-filled']) files = files.concat((await readdir(path.join(root, out), { recursive: true })).map(String).filter((f) => /\.(html|css|js|xml|txt|svg)$/.test(f)).map((f) => `${out}/${f}`));
     expect(files.length).toBeGreaterThan(40);
-    for (const f of files) {
-      const text = await readFile(path.join(root, f), 'utf8');
-      for (const p of patterns) expect(text, `${f} matches ${p}`).not.toMatch(p);
-    }
+    // a finding names the file, the line and the kind only, so a failing run never prints the value into a log
+    const found = [];
+    for (const f of files) for (const s of findSecrets(await readFile(path.join(root, f), 'utf8'))) found.push(`${f}:${s.line}: ${s.kind}`);
+    expect(found).toEqual([]);
   });
 
   test('the committed data holds no fact, e-mail, phone, link or price yet', async () => {

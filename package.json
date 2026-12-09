@@ -10,9 +10,10 @@
     "preview": "node scripts/build.mjs && node scripts/serve.mjs",
     "check:links": "node scripts/check-links.mjs",
     "check:html": "html-validate \"dist/**/*.html\"",
+    "check:secrets": "node scripts/check-secrets.mjs",
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
     "test:e2e": "playwright test",
-    "test": "node scripts/build.mjs && node scripts/check-links.mjs && html-validate \"dist/**/*.html\" && node --test \"tests/unit/*.test.mjs\" && playwright test",
+    "test": "node scripts/build.mjs && node scripts/check-secrets.mjs && node scripts/check-links.mjs && html-validate \"dist/**/*.html\" && node --test \"tests/unit/*.test.mjs\" && playwright test",
     "import-kit": "node scripts/import-kit.mjs",
     "og": "node scripts/make-og.mjs",
     "shots": "node scripts/screenshots.mjs"

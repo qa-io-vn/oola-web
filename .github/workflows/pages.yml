@@ -1,5 +1,7 @@
 # Builds the site and publishes it to GitHub Pages. Manual only (Actions > Deploy to GitHub Pages > Run workflow) until
 # the owner decides to publish; add "push: branches: [main]" under "on:" to publish on every push.
+# Nothing is published when the data is wrong (the build stops), when a file or the built site holds something that
+# looks like a key, token or password, or when a link, picture or page is broken.
 # One-time setup in the repository: Settings > Pages > Build and deployment > Source: "GitHub Actions".
 # The address: data/site.json "url", or the repository variable SITE_URL (Settings > Secrets and variables > Actions >
 # Variables), for example https://<tên miền>/ once the shop has a domain (then also add src/static/CNAME, see README).
@@ -34,6 +36,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build the site
         run: pnpm build
+      - name: Refuse secret-looking content (the repository files and the built site)
+        run: pnpm check:secrets
       - name: Check every link and asset in the output
         run: pnpm check:links
       - name: Check the HTML
