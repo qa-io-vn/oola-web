@@ -1,6 +1,6 @@
 // Every page of both renders (the empty fixture and the filled fixture) at 1440 and 390 px (the two projects): loads
 // cleanly, right language, one h1, the header and footer; and the 404. ISTQB: smoke and functional tests.
-import { test, expect, PAGES, BUILDS, FILLED, BASE_PATH } from './fixtures.js';
+import { test, expect, PAGES, BUILDS, FILLED, BASE_PATH, atPage } from './fixtures.js';
 
 for (const [name, base] of Object.entries(BUILDS)) {
   test.describe(`${name} render`, () => {
@@ -54,5 +54,28 @@ test.describe('404', () => {
     expect(res.status()).toBe(404);
     await page.locator('.nf a', { hasText: 'Trang chủ' }).click();
     await expect(page.locator('.hero h1')).toBeVisible();
+  });
+  // ISTQB error guessing: 404.html carries <base href>, so a plain "#main" would lead to the home page's content.
+  // State transition: skip link focused -> Enter -> the focus is in this page's content and the address is unchanged.
+  for (const path of ['khong-co-trang.html', 'en/khong-co/trang.html']) {
+    test(`the skip link of the 404 page (${path}) stays on the page and moves the focus to its content`, async ({ page }) => {
+      await page.goto(path);
+      await page.keyboard.press('Tab');
+      await expect(page.locator('.skip')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#main')).toBeFocused();
+      await expect(page).toHaveURL(atPage(path));
+      await expect(page.locator('h1')).toHaveText('Không có trang này');
+    });
+  }
+  // ISTQB boundary values: the narrowest phones (360 and 390 px). A two-word label ("Trang chủ") must not break into
+  // two lines: a button with one line of text is exactly 48 px high.
+  test('the two buttons of the 404 page keep their labels on one line on a narrow phone', async ({ page }) => {
+    for (const width of [360, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('khong-co-trang.html');
+      const heights = await page.locator('.nf .btn').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+      expect(heights, `${width} px`).toEqual([48, 48]);
+    }
   });
 });

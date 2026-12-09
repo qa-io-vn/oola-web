@@ -1,7 +1,7 @@
 // Layout and content: no horizontal overflow at 360 and 390 px, Vietnamese text first and English at most 3/4 of its
 // size, and what each render shows (empty: hero, drawings, soon lines; filled: every block). ISTQB: boundary values
 // (the narrowest phone, 360 px) and an equivalence partition per render.
-import { test, expect, PAGES, BUILDS, EMPTY, FILLED, isPhone } from './fixtures.js';
+import { test, expect, PAGES, BUILDS, EMPTY, FILLED, isPhone, openNav } from './fixtures.js';
 
 test.describe('no horizontal overflow on narrow phones', () => {
   for (const width of [360, 390]) {
@@ -24,6 +24,28 @@ test.describe('no horizontal overflow on narrow phones', () => {
             expect(wide, p).toEqual([]);
           }
         });
+      }
+    });
+  }
+});
+
+// ISTQB boundary values: 44 px, the smallest side the kit allows for something a finger has to hit. Every link and
+// button of every page, with the phone menu open. A phone number inside the facts list or the legal line is a link in
+// a line of text, not a control (WCAG 2.5.8 leaves those out too); the call button beside it is measured.
+test.describe('tap targets on a phone', () => {
+  for (const [name, base] of Object.entries(BUILDS)) {
+    test(`${name} render: every link and button is at least 44 by 44 px`, async ({ page }, testInfo) => {
+      test.skip(!isPhone(testInfo), 'phone project only');
+      for (const p of [...PAGES.map((x) => x.file), 'nope.html']) {
+        await page.goto(base + p);
+        await openNav(page);
+        const small = await page.evaluate(() =>
+          [...document.querySelectorAll('a[href], button')]
+            .filter((e) => !e.closest('dd, .legal'))
+            .map((e) => ({ text: (e.innerText || e.textContent).trim().slice(0, 30) || e.className, w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height }))
+            .filter((x) => x.w > 0 && (x.w < 44 || x.h < 44)),
+        );
+        expect(small, p).toEqual([]);
       }
     });
   }

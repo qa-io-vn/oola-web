@@ -209,6 +209,8 @@ dd a { color: var(--highlight); }
 /* the English line: 13.5/18 = 0.75 */
 .nf p.en { font-size: 13.5px; color: var(--ink-muted); }
 .nf .cta { justify-content: center; }
+/* each button as wide as its own label, so "Trang chủ" stays on one line on a phone */
+.nf .cta .btn { flex: 0 1 auto; }
 
 /* ---------- footer: pearl brown, the wordmark in its dark colours ---------- */
 .site-footer { background: var(--foot); color: var(--foot-ink); padding: 40px 0; }
@@ -216,7 +218,8 @@ dd a { color: var(--highlight); }
 .foot { display: grid; grid-template-columns: auto 1fr; gap: 16px 40px; align-items: center; }
 .foot-brand img { width: 170px; }
 .foot-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 20px; font-weight: 700; font-size: 15px; }
-.foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
+/* a short word ("Menu", "Zalo") still gets a 44 px wide place to tap */
+.foot-links a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
 .legal { grid-column: 1 / -1; font-size: 14px; color: var(--foot-muted); border-top: 1px solid rgba(255, 248, 240, 0.2); padding-top: 14px; }
 .legal a { color: var(--foot-ink); }
 
@@ -231,7 +234,10 @@ dd a { color: var(--highlight); }
 @media (max-width: 700px) {
   .w { padding-left: 16px; padding-right: 16px; }
   .bar { min-height: 64px; gap: 10px; flex-wrap: wrap; }
-  .menu-btn { display: flex; margin-left: auto; width: 48px; height: 48px; border-radius: 999px; border: 2px solid var(--line-strong); align-items: center; justify-content: center; background: transparent; color: var(--ink); cursor: pointer; }
+  /* the button shows only when the script runs (it sets .js): without it the panel below is simply open, and a
+     button that does nothing stays away */
+  .menu-btn { margin-left: auto; width: 48px; height: 48px; border-radius: 999px; border: 2px solid var(--line-strong); align-items: center; justify-content: center; background: transparent; color: var(--ink); cursor: pointer; }
+  .js .menu-btn { display: flex; }
   .bars, .bars::before, .bars::after { display: block; width: 20px; height: 2.5px; background: currentColor; border-radius: 2px; position: relative; }
   .bars::before, .bars::after { content: ''; position: absolute; left: 0; }
   .bars::before { top: -6px; }

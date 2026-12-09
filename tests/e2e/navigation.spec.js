@@ -46,6 +46,21 @@ test('the phone menu opens, closes with Escape and gives the focus back', async 
   await expect(btn).toBeFocused();
 });
 
+// ISTQB decision table: the script runs or not, on a phone. With it the button opens the panel (the test above);
+// without it the panel is simply open, and no button shows that would do nothing.
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('on a phone every page is still one tap away and there is no dead button', async ({ page }, testInfo) => {
+    test.skip(!isPhone(testInfo), 'phone only');
+    await page.goto('index.html');
+    await expect(page.locator('.menu-btn')).toBeHidden();
+    await expect(page.locator('#site-nav')).toBeVisible();
+    await expect(page.locator('.lang a[hreflang="en"]')).toBeVisible();
+    await page.locator('.nav-panel nav a', { hasText: 'Thực đơn' }).click();
+    await expect(page).toHaveURL(atPage('thuc-don.html'));
+  });
+});
+
 test.describe('keyboard', () => {
   test('the first Tab shows the skip link, which moves to the content', async ({ page }) => {
     await page.goto('index.html');

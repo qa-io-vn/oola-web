@@ -1,5 +1,6 @@
-// The site's only behaviour: the phone menu, the "open now" line (only once the shop has given its hours) and the
-// menu page's section links. No network request, no storage, no tracker. Everything still shows without it.
+// The site's only behaviour: the phone menu, the "open now" line (only once the shop has given its hours), the menu
+// page's section links and the skip link of the 404 page. No network request, no storage, no tracker. Everything
+// still shows without it.
 (function () {
   'use strict';
   document.documentElement.classList.add('js');
@@ -125,10 +126,27 @@
     for (var j = 0; j < cats.length; j++) io.observe(cats[j]);
   }
 
+  /**
+   * The skip link on 404.html. That page carries <base href> (its links must work from any depth), and with a base
+   * "#main" means the home page's content, not this page's. So there the focus moves here instead of following the
+   * link. Every other page has no <base> and keeps the plain link.
+   */
+  function skipLink() {
+    var link = document.querySelector('a.skip');
+    var main = document.getElementById('main');
+    if (!link || !main || !document.querySelector('base')) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      main.focus();
+      main.scrollIntoView();
+    });
+  }
+
   function start() {
     menuButton();
     showStatus();
     sectionLinks();
+    skipLink();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
