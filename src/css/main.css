@@ -62,9 +62,9 @@ section, header, footer, .td { padding-left: max(var(--m), env(safe-area-inset-l
 .nhom { font: 700 var(--c-nhom)/1.2 var(--to); letter-spacing: -0.02em; color: var(--reo); text-wrap: balance; }
 .ten { font: 600 var(--c-ten)/1.28 var(--thuong); letter-spacing: -0.005em; color: var(--chu); text-wrap: balance; }
 .gia { font: 700 var(--c-gia)/1.28 var(--thuong); letter-spacing: -0.01em; color: var(--reo); white-space: nowrap; }
-.than { font-size: var(--c-chu); line-height: 1.42; }
-.nho { font-size: var(--c-nho); line-height: 1.4; color: var(--phu); }
-.en { display: block; font-weight: 400; font-size: var(--c-chan); line-height: 1.35; color: var(--phu); letter-spacing: 0; }
+.than { font-size: var(--c-chu); line-height: 1.42; text-wrap: balance; }
+.nho { font-size: var(--c-nho); line-height: 1.4; color: var(--phu); text-wrap: balance; }
+.en { display: block; font-weight: 400; font-size: var(--c-chan); line-height: 1.35; color: var(--phu); letter-spacing: 0; text-wrap: balance; }
 .nhan { font-weight: 600; }
 .chan { font-size: var(--c-chan); line-height: 1.45; color: var(--phu); }
 
@@ -75,7 +75,7 @@ section, header, footer, .td { padding-left: max(var(--m), env(safe-area-inset-l
 
 /* ---------- buttons and labels: a bar with three round corners and one square, like the letter a ---------- */
 .nut, .nhan-giot { display: inline-flex; align-items: center; justify-content: center; border-radius: 2em 2em 0.24em 2em; background: var(--o); color: var(--tren); font: 600 var(--c-chu)/1.2 var(--thuong); white-space: nowrap; }
-.nut { min-height: 3em; padding: 0.86em 1.5em; border: var(--net) solid var(--o); transition: background-color 0.15s, color 0.15s; }
+.nut { min-height: 3em; padding: 0.8em calc(1.5em - var(--net)); border: var(--net) solid var(--o); transition: background-color 0.15s, color 0.15s; }
 .nut.phu { background: none; color: var(--reo); border-color: var(--reo); }
 .nut:focus-visible { border-radius: 2em 2em 0.24em 2em; }
 .nen-dem .nut { background: var(--sua); border-color: var(--sua); color: var(--nau); }
@@ -108,10 +108,10 @@ section, header, footer, .td { padding-left: max(var(--m), env(safe-area-inset-l
 .dautien .nuts { margin-top: 1.25rem; }
 .oola { position: relative; aspect-ratio: 718 / 319.5; margin-top: 2.125rem; }
 .oola .net { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.oola .ruot { position: absolute; top: 49.45%; width: 16.71%; height: 37.56%; }
+.oola .ruot { position: absolute; z-index: 1; top: 49.45%; width: 16.71%; height: 37.56%; pointer-events: none; } /* a hair larger than the hole, over the ring: no gap */
 .oola .r1 { left: 5.78%; }
 .oola .r2 { left: 35.45%; }
-.xoay { position: absolute; top: 36.46%; width: 28.27%; height: 63.54%; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.xoay { position: absolute; z-index: 2; top: 36.46%; width: 28.27%; height: 63.54%; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .xoay:focus-visible { border-radius: 50%; }
 .x1 { left: 0; }
 .x2 { left: 29.67%; }
@@ -216,6 +216,7 @@ section, header, footer, .td { padding-left: max(var(--m), env(safe-area-inset-l
 .dong .gia { font-size: 0.9375rem; text-align: right; }
 .dong .nho { font-size: 0.8125rem; line-height: 1.38; margin-top: 0.0625rem; }
 .tl { line-height: 1.28; text-wrap: balance; }
+.tl .sao { margin-left: 0.125rem; }
 .tl .nhan-giot { padding: 0.15em 0.65em 0.2em; font-size: 0.75rem; vertical-align: 0.08em; }
 .hai-co .dong { grid-template-columns: auto 1fr 3.875rem 3.875rem; column-gap: 0.625rem; }
 .dau-gia { display: flex; justify-content: flex-end; gap: 0.625rem; margin-bottom: -0.5rem; font-size: var(--c-nho); font-weight: 500; color: var(--phu); }
@@ -280,7 +281,7 @@ section, header, footer, .td { padding-left: max(var(--m), env(safe-area-inset-l
   html { scroll-padding-bottom: 0; }
   :root { --m: clamp(3rem, 5.556vw, 5rem); --c-reo: min(7.78vw, 7rem); --c-nhom: clamp(2.5rem, 3.89vw, 3.5rem); --c-ten: clamp(1.125rem, 1.46vw, 1.3125rem); --c-gia: clamp(1.125rem, 1.46vw, 1.3125rem); --c-chu: clamp(1.0625rem, 1.39vw, 1.25rem); --c-nho: 1rem; --c-chan: 0.9375rem; --net: 2px; }
   .day { display: none; }
-  .tren { padding-top: 1.625rem; padding-bottom: 1.625rem; }
+  .tren { padding-top: 1.8125rem; padding-bottom: 1.8125rem; }
   .tren .logo { width: 8.25rem; }
   .ve-nha { min-height: 4.25rem; }
   .tren nav { display: block; margin-left: auto; font-size: 1.0625rem; }
@@ -291,7 +292,7 @@ section, header, footer, .td { padding-left: max(var(--m), env(safe-area-inset-l
   .oola { margin: 0; }
   .dautien .loi, .dautien .moi { z-index: 1; }
   .dautien .loi { position: absolute; left: 0; bottom: calc(28.4cqw + 4.625rem); }
-  .dautien .moi { position: absolute; width: min(23.25rem, 30cqw); right: 0; bottom: calc(28.4cqw + 5.125rem); margin: 0; }
+  .dautien .moi { position: absolute; width: min(24rem, 30cqw); right: 0; bottom: calc(28.4cqw + 5.125rem); margin: 0; }
   .dautien .nuts { margin-top: 1.625rem; }
   .homnay { position: absolute; left: 0; bottom: 0; margin: 0; }
 
@@ -330,6 +331,7 @@ section, header, footer, .td { padding-left: max(var(--m), env(safe-area-inset-l
   .sau-vong .ten { font-size: var(--c-ten); }
 
   .quan { padding-top: 6.875rem; padding-bottom: 7.5rem; }
+  .vet { width: min(52vw, 44.25rem); right: -5.75rem; }
   .quan .than { margin-top: 1.375rem; }
   .quan .nuts { margin-top: 2.5rem; }
   .ds { margin-top: 2.125rem; max-width: 52%; }
@@ -359,7 +361,7 @@ section, header, footer, .td { padding-left: max(var(--m), env(safe-area-inset-l
   .n.l { float: left; clear: left; }
   .n.r { float: right; clear: right; }
   .n .nhom, .ngotda .nhom { font-size: clamp(1.875rem, 2.64vw, 2.375rem); }
-  .n > .en { font-size: 1.1875rem; margin-top: 0.125rem; }
+  .n > .en { font-size: clamp(1.25rem, 1.81vw, 1.625rem); }
   .n ul { margin-top: 1rem; }
   .dong { column-gap: 1.125rem; padding: 0.625rem 0; }
   .dong .vong { --v: 4rem; }
