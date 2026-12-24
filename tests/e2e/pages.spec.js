@@ -91,7 +91,8 @@ test.describe('the filled build shows every part', () => {
   test('menu: two sizes, the sugar and ice scale, the price note', async ({ page }) => {
     await page.goto(`${FILLED}thuc-don.html`);
     await expect(page.locator('#nhom-mot .dau-gia > *')).toHaveText(['Ly vừa', 'Ly lớn']);
-    await expect(page.locator('#mon-ly-thu-mot .gia')).toHaveText(['35.000đ', '42.000đ']);
+    // each price says its size, for a screen reader (the head of the columns is hidden from it) and for a narrow column
+    await expect(page.locator('#mon-ly-thu-mot .gia')).toHaveText(['Ly vừa 35.000đ', 'Ly lớn 42.000đ']);
     await expect(page.locator('.ngotda li')).toHaveCount(2);
     await expect(page.locator('.ghi-chu')).toHaveText('Ghi chú thử về giá.');
   });

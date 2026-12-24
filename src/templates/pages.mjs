@@ -152,7 +152,10 @@ function group(d, c, side, lang) {
   const rows = c.items.map((it) => {
     const n = names(it, lang);
     const price = (p) => (formatPrice(p) ? `${c.addOn ? '+' : ''}${formatPrice(p)}` : '');
-    const cells = sizes ? `<span class="gia">${price(it.price)}</span><span class="gia">${price(it.priceLarge)}</span>` : price(it.price) ? `<span class="gia">${price(it.price)}</span>` : '';
+    // with two sizes the name of the size is in each price, for a screen reader and for a narrow column (see main.css)
+    const co = (i) => tx(sizes[i], lang, 'span', 'co sr-only');
+    const cell = (i, p) => `<span class="gia">${price(p) ? `${co(i)} ${price(p)}` : ''}</span>`;
+    const cells = sizes ? cell(0, it.price) + cell(1, it.priceLarge) : price(it.price) ? `<span class="gia">${price(it.price)}</span>` : '';
     return `<li class="dong" id="${dishId(it)}">${ring(lang, it.core)}<div class="chu"><p class="tl">${n.main}${marks(it, lang)}</p>${n.second}${tx(it.desc, lang, 'p', 'nho')}</div>${cells}</li>`;
   });
   return `<section class="n ${side}${sizes ? ' hai-co' : ''}" id="${esc(c.id)}" aria-labelledby="${esc(c.id)}-t"><h2 class="nhom" id="${esc(c.id)}-t"${lang === 'en' && !filled(c.en) ? ' lang="vi"' : ''}>${esc(title)}</h2>${sub ? `<p class="en">${sub}</p>` : other && title.toLowerCase() !== String(lang === 'vi' ? c.en : c.vi).toLowerCase() ? `<p class="en" lang="${lang === 'vi' ? 'en' : 'vi'}">${esc(lang === 'vi' ? c.en : c.vi)}</p>` : ''}

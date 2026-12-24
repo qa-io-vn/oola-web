@@ -152,6 +152,16 @@ describe('decision table: the menu page', () => {
     assert.doesNotMatch(one, /Ly vừa|hai-co/);
     const two = render({}, { ...group({ priceLarge: 37000 }), sizes })['thuc-don.html'];
     assert.match(two, /hai-co[\s\S]*Ly vừa[\s\S]*Ly lớn[\s\S]*30\.000đ[\s\S]*37\.000đ/);
+    // each price names its size: a screen reader does not hear the head of the columns, a narrow column shows the name
+    assert.match(two, /<span class="gia"><span class="co sr-only">Ly vừa<\/span> 30\.000đ<\/span><span class="gia"><span class="co sr-only">Ly lớn<\/span> 37\.000đ<\/span>/);
+    const en = render({}, { ...group({ priceLarge: 37000 }), sizes })['en/menu.html'];
+    assert.match(en, /<span class="co sr-only">Regular<\/span> 30\.000đ[\s\S]*<span class="co sr-only">Large<\/span> 37\.000đ/);
+    assert.doesNotMatch(one, /class="co /);
+    // a dish with no large price in a two-size group shows no size name without a price
+    const mixed = group({ priceLarge: 37000 });
+    mixed.categories[0].items.push({ vi: 'Ly Hai', en: 'Test Two', price: 28000, core: 'sua' });
+    const m = render({}, { ...mixed, sizes })['thuc-don.html'];
+    assert.match(m, /Ly Hai[\s\S]*<span class="gia"><span class="co sr-only">Ly vừa<\/span> 28\.000đ<\/span><span class="gia"><\/span>/);
   });
   test('sugar and ice levels and the price note only when given', () => {
     assert.doesNotMatch(render({}, group({}))['thuc-don.html'], /ngotda|ghi-chu/);

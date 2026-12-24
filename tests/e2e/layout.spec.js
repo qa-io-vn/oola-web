@@ -60,6 +60,41 @@ test.describe('nothing runs out of the window, is cut or lies on other words', (
   }
 });
 
+// A reader who enlarges the text in the browser (WCAG 1.4.4) raises the root size: everything here is in rem, so the same is
+// done below. Equivalence classes: 150% (the usual "large" setting) must be as clean as the normal size at every width,
+// the toppings, the new dishes, the pin of the place block and the buttons included; at 200% a phone may be tight, but
+// nothing may push the page sideways from 360 px up. Regression: at 150% the toppings ran out of a 390 px window, the new
+// dishes out of a 600 px window and the 404 page out of a 600 px window.
+test.describe('enlarged text', () => {
+  const WIDTHS = [[320, 640], [360, 740], [390, 844], [430, 932], [600, 900], [768, 1024], [844, 390], [1024, 768], [1280, 800], [1440, 900]];
+  const enlarge = (page, pct) => page.evaluate((p) => { document.documentElement.style.fontSize = `${p}%`; }, pct);
+  const URLS = [...PAGES.map((p) => REAL + p.file), `${FILLED}index.html`, `${FILLED}thuc-don.html`, `${REAL}nope.html`];
+
+  for (const [width, height] of WIDTHS) {
+    test(`150% at ${width} px: nothing out of the window, cut or on other words`, async ({ page }, testInfo) => {
+      test.skip(isPhone(testInfo), 'sizes are set here, once is enough');
+      await page.setViewportSize({ width, height });
+      for (const u of URLS) {
+        await page.goto(u);
+        await settled(page);
+        await enlarge(page, 150);
+        expect(await faults(page), `${u} at ${width}`).toEqual([]);
+      }
+    });
+    test(`200% at ${width} px: no sideways scroll`, async ({ page }, testInfo) => {
+      test.skip(isPhone(testInfo) || width < 360, 'sizes are set here, once is enough; a 320 px phone at 200% is left out');
+      await page.setViewportSize({ width, height });
+      for (const u of URLS) {
+        await page.goto(u);
+        await settled(page);
+        await enlarge(page, 200);
+        const [sw, cw] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+        expect(sw, `${u} at ${width}`).toBeLessThanOrEqual(cw);
+      }
+    });
+  }
+});
+
 test.describe('the numbers of the mock-ups', () => {
   const style = (page, sel, prop) => page.locator(sel).first().evaluate((e, p) => getComputedStyle(e)[p], prop);
   test('home', async ({ page }, testInfo) => {

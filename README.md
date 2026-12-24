@@ -69,6 +69,6 @@ node scripts/check-secrets.mjs --history   # chạy một lần trước lần �
 
 Cài trình duyệt cho Playwright một lần: `pnpm exec playwright install chromium`.
 
-`pnpm test` kiểm: thực đơn chép hai lần và so nhau; từng thông tin lúc có và lúc không; 19 cỡ màn hình từ 320 đến 3840 px không tràn, không cắt chữ, không chồng chữ; nút cao 44 px, không bị hình nào che; WCAG 2.2 AA; bàn phím; tắt JavaScript; trang chủ dưới 400 kB; CSP chặt, không gọi ra ngoài, không cookie; không ngoặc vuông, không chữ mẫu, không điều chưa xác nhận.
+`pnpm test` kiểm: thực đơn chép hai lần và so nhau; từng thông tin lúc có và lúc không; 19 cỡ màn hình từ 320 đến 3840 px không tràn, không cắt chữ, không chồng chữ; chữ phóng 150% sạch ở mọi cỡ, phóng 200% không đẩy trang chạy ngang từ 360 px (điện thoại 320 px phóng 200% còn chật); nút cao 44 px, không bị hình nào che; WCAG 2.2 AA; bàn phím; tắt JavaScript; trang chủ dưới 400 kB; CSP chặt, không gọi ra ngoài, không cookie; không ngoặc vuông, không chữ mẫu, không điều chưa xác nhận.
 
 `.github/workflows/pages.yml` chỉ đăng khi bấm tay; `test.yml` chạy kiểm tra. Thư viện Playwright, axe và html-validate chỉ để kiểm tra, không nằm trong trang.
