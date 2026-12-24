@@ -1,12 +1,12 @@
-// Hidden-when-empty, as a decision table. ISTQB: decision table testing. Each row starts from the empty data, gives
-// the shop exactly one fact (one condition true), renders every page in-process and checks which sections appear;
-// every other section must stay out. Plus the "posted soon" line's own table (menu known × place known).
+// Hidden-when-empty, as a decision table. ISTQB: decision table testing. Each row starts from the empty data, gives the
+// shop exactly one fact (one condition true), renders every page in-process and checks which parts appear; every other
+// part must stay out. So a fact that nobody gave can never leave a trace, not even a heading.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { layout } from '../../src/templates/layout.mjs';
+import { layout, movedPage } from '../../src/templates/layout.mjs';
 import { PAGE_LIST } from '../../src/templates/pages.mjs';
-import { known, soonKind } from '../../src/templates/lib.mjs';
+import { known } from '../../src/templates/lib.mjs';
 import { S } from '../../src/templates/strings.mjs';
 
 const json = (f) => JSON.parse(readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8'));
@@ -14,198 +14,208 @@ const SITE = { ...json('data/site.json'), url: 'https://example.test/', basePath
 const EMPTY_SHOP = json('tests/fixtures/empty/shop.json');
 const EMPTY_MENU = json('tests/fixtures/empty/menu.json');
 
-/** Renders every page with this data: { 'index.html': html, ... }. */
-function render(shopPatch = {}, menuPatch = {}) {
+const dataOf = (shopPatch = {}, menuPatch = {}) => {
   const shop = { ...structuredClone(EMPTY_SHOP), ...shopPatch };
   const menu = { ...structuredClone(EMPTY_MENU), ...menuPatch };
-  menu.options = { sugar: [], ice: [], size: [], ...menu.options };
-  const d = { site: SITE, shop, menu, theme: {}, known: known(shop, menu) };
-  return Object.fromEntries(PAGE_LIST.map((p) => [p.file, layout(d, p, p.render(d))]));
-}
+  return { site: SITE, shop, menu, known: known(shop, menu) };
+};
+/** Renders every page with this data: { 'index.html': html, ... }. */
+const render = (s, m) => { const d = dataOf(s, m); return Object.fromEntries(PAGE_LIST.map((p) => [p.file, layout(d, p, p.render(d))])); };
 
-const ONE_DRINK = { categories: [{ id: 'tra', vi: 'Trà thử', en: 'Test tea', items: [{ vi: 'Ly thử', en: 'Test drink', price: 30000 }] }] };
-const FEATURED = { categories: [{ id: 'tra', vi: 'Trà thử', items: [{ vi: 'Ly thử', price: 30000, featured: true }] }] };
-const OPTIONS = { options: { sugar: [0, 50, 100], ice: [], size: [] } };
+const group = (item, o = {}) => ({ categories: [{ id: 'tra', vi: 'Trà thử', en: 'Test tea', items: [{ vi: 'Ly Thử', en: 'Test Drink', price: 30000, core: 'sua', ...item }], ...o }] });
 const HOURS = { hours: [{ days: [0, 1, 2, 3, 4, 5, 6], vi: 'Mỗi ngày', en: 'Every day', open: '08:00', close: '22:00' }] };
 
-/** What each section looks like in the home page's HTML. */
+/** What each part looks like in the home page's HTML. */
 const HOME = {
-  intro: /<p class="intro">/,
-  seeMenu: /class="btn k"/,
-  directions: /class="btn ok"/,
+  menuButton: /<p class="nuts"><a class="nut" href="(thuc-don|menu)\.html">/,
+  directions: /class="nut( phu)?" href="https:\/\/(maps\.app|www\.google)/,
+  shelf: /id="ke-t"/,
+  fresh: /id="mon-moi"/,
+  sweet: /id="ngot-t"/,
+  toppings: /id="topping"/,
+  tray: /id="hai-ly"/,
+  place: /id="quan"/,
+  facts: /<ul class="ds">/,
   status: /data-hours-status/,
-  soon: /class="soon"/,
-  featured: /id="fav-title"/,
-  mix: /id="mix-title"/,
-  about: /id="about-title"/,
-  visit: /id="visit-title"/,
-  map: /class="map"/,
-  legal: /class="legal"/,
-  social: /zalo\.me|facebook\.com/,
+  legal: /class="chan phap-ly"/,
+  zalo: /zalo\.me/,
+  facebook: /facebook\.com/,
+  phoneBar: /<nav class="day"[\s\S]*href="tel:/,
 };
 
-// condition (one fact given) -> the home sections that must appear; all others must not
+// condition (one fact given) -> the parts of the home page that must appear; all others must not
 const TABLE = [
-  ['nothing', {}, {}, ['soon']],
-  ['intro', { intro: { vi: 'Giới thiệu thử', en: 'Test intro' } }, {}, ['soon', 'intro']],
-  ['address', { address: 'Số 1 Đường Thử' }, {}, ['soon', 'directions', 'visit', 'map', 'legal']],
-  ['mapsLink', { mapsLink: 'https://maps.app.goo.gl/thu123' }, {}, ['soon', 'directions', 'visit', 'map']],
-  ['phone', { phone: '0900 000 000' }, {}, ['soon', 'visit', 'legal']],
-  ['zalo', { zalo: 'https://zalo.me/0900000000' }, {}, ['soon', 'visit', 'social']],
-  ['facebook', { facebook: 'https://www.facebook.com/thu' }, {}, ['soon', 'social']],
-  ['legalName', { legalName: 'Hộ kinh doanh Thử' }, {}, ['soon', 'legal']],
-  ['hours', HOURS, {}, ['soon', 'status', 'visit']],
-  ['story', { story: { vi: 'Chuyện thử', en: 'Test story' } }, {}, ['soon', 'about']],
-  ['brewedDaily', { brewedDaily: true }, {}, ['soon', 'about']],
-  ['brewedDaily false', { brewedDaily: false }, {}, ['soon']],
-  ['seating', { seating: 'Mười chỗ thử' }, {}, ['soon', 'about']],
-  ['parking (find page only)', { parking: 'Gửi xe thử' }, {}, ['soon']],
-  ['menu without featured', {}, ONE_DRINK, ['soon', 'seeMenu']],
-  ['featured drink', {}, FEATURED, ['soon', 'seeMenu', 'featured']],
-  ['sugar levels', {}, OPTIONS, ['soon', 'mix', 'about']],
-  ['place-holder phone "[SĐT]"', { phone: '[SĐT]' }, {}, ['soon']],
-  ['place-holder address "[ĐỊA CHỈ THẬT]"', { address: { vi: '[ĐỊA CHỈ THẬT]', en: null } }, {}, ['soon']],
-  ['blank story', { story: { vi: '   ', en: '' } }, {}, ['soon']],
+  ['nothing', {}, {}, []],
+  ['area', { area: 'Khu Thử' }, {}, ['place']],
+  ['line', { line: { vi: 'Câu thử', en: 'Test line' } }, {}, []],
+  ['address', { address: 'Số 1 Đường Thử' }, {}, ['directions', 'place', 'facts', 'legal']],
+  ['mapsLink', { mapsLink: 'https://maps.app.goo.gl/thu123' }, {}, ['directions', 'place']],
+  ['phone', { phone: '0900 000 000' }, {}, ['place', 'facts', 'legal', 'phoneBar']],
+  ['zalo', { zalo: 'https://zalo.me/0900000000' }, {}, ['place', 'facts', 'zalo']],
+  ['facebook', { facebook: 'https://www.facebook.com/thu' }, {}, ['place', 'facebook']],
+  ['legalName', { legalName: 'Hộ kinh doanh Thử' }, {}, ['legal']],
+  ['hours', HOURS, {}, ['place', 'facts', 'status']],
+  ['parking', { parking: 'Gửi xe thử' }, {}, ['place', 'facts']],
+  ['seating', { seating: 'Mười chỗ thử' }, {}, ['place', 'facts']],
+  ['holidays without hours', { holidays: 'Tết' }, {}, []],
+  ['tray', { tray: true }, {}, ['tray']],
+  ['tray false', { tray: false }, {}, []],
+  ['a dish', {}, group({}), ['menuButton']],
+  ['a dish on the shelf', {}, group({ shelf: true, cup: 'tran-chau' }), ['menuButton', 'shelf']],
+  ['a new dish', {}, group({ new: true }), ['menuButton', 'fresh']],
+  ['toppings', {}, group({}, { addOn: true }), ['menuButton', 'toppings']],
+  ['sugar levels', {}, { options: { sugar: [0, 50, 100], ice: [] } }, ['sweet']],
+  ['ice levels only', {}, { options: { sugar: [], ice: [0, 50, 100] } }, []],
+  ['place-holder phone "[SỐ ĐIỆN THOẠI]"', { phone: '[SỐ ĐIỆN THOẠI]' }, {}, []],
+  ['place-holder address "[ĐỊA CHỈ]"', { address: { vi: '[ĐỊA CHỈ]', en: null } }, {}, []],
+  ['place-holder legal name "[TÊN HỘ KINH DOANH]"', { legalName: '[TÊN HỘ KINH DOANH]' }, {}, []],
+  ['blank area', { area: { vi: '   ', en: '' } }, {}, []],
 ];
 
-describe('decision table: home sections shown for each single fact', () => {
+describe('decision table: parts of the home page shown for each single fact', () => {
   for (const [name, shopPatch, menuPatch, expected] of TABLE) {
     test(name, () => {
       const pages = render(shopPatch, menuPatch);
-      for (const file of ['index.html', 'en/index.html']) {
-        const html = pages[file];
-        for (const [sec, re] of Object.entries(HOME)) assert.equal(re.test(html), expected.includes(sec), `${file}: section "${sec}" ${expected.includes(sec) ? 'missing' : 'shown'} for "${name}"`);
-      }
+      for (const file of ['index.html', 'en/index.html']) for (const [part, re] of Object.entries(HOME)) assert.equal(re.test(pages[file]), expected.includes(part), `${file}: "${part}" ${expected.includes(part) ? 'is missing' : 'is shown'} for "${name}"`);
     });
   }
 });
 
-describe('decision table: the "posted soon" line (menu known × address or hours known)', () => {
-  const rows = [
-    [false, false, 'all'],
-    [true, false, 'place'],
-    [false, true, 'menu'],
-    [true, true, null],
-  ];
-  for (const [menu, place, kind] of rows) {
-    test(`menu ${menu}, place ${place} -> ${kind ?? 'no line'}`, () => {
-      const pages = render(place ? HOURS : {}, menu ? ONE_DRINK : {});
-      assert.equal(soonKind(known({ ...EMPTY_SHOP, ...(place ? HOURS : {}) }, { ...EMPTY_MENU, ...(menu ? ONE_DRINK : {}) })), kind);
-      for (const lang of ['vi', 'en']) {
-        const html = pages[lang === 'vi' ? 'index.html' : 'en/index.html'];
-        for (const k of ['all', 'menu', 'place']) assert.equal(html.includes(S[lang].soon[k]), k === kind, `${lang} ${k}`);
-      }
-    });
-  }
-  test('the five drawn cups join the line only while no drink is featured', () => {
-    assert.match(render()['index.html'], /<ul class="cups"/);
-    assert.doesNotMatch(render(HOURS, FEATURED)['index.html'], /<ul class="cups"/);
-    assert.doesNotMatch(render({}, FEATURED)['index.html'], /<ul class="cups"/);
+describe('the block "where": a statement while only the area is known, a list once there is more', () => {
+  test('only the area: "Quán ở Khu Thử." and no list', () => {
+    const html = render({ area: 'Khu Thử' })['index.html'];
+    assert.match(html, /id="quan-t">Quán ở Khu Thử\.<\/h2>/);
+    assert.doesNotMatch(html, /class="ds"/);
+  });
+  test('with an address: "Quán ở đâu?" and the address; a link in the footer, the header and the block', () => {
+    const html = render({ area: 'Khu Thử', address: { vi: 'Số 1 Đường Thử', en: '1 Test Street' } })['index.html'];
+    assert.match(html, /id="quan-t">Quán ở đâu\?<\/h2>/);
+    assert.match(html, /<span>Số 1 Đường Thử<\/span>/);
+    assert.equal((html.match(/href="#quan"/g) || []).length, 2);
+  });
+  test('one row for every day needs no day names; two rows do', () => {
+    assert.doesNotMatch(render(HOURS)['index.html'], /Mỗi ngày/);
+    const two = { hours: [{ ...HOURS.hours[0], days: [1], vi: 'Thứ Hai', en: 'Monday' }, { ...HOURS.hours[0], days: [2], vi: 'Thứ Ba', en: 'Tuesday' }] };
+    assert.match(render(two)['index.html'], /Mở cửa 08:00 – 22:00 <small>Thứ Hai<\/small>/);
+  });
+  test('the old address of the find-us page leads to the block, or to the home page while there is none', () => {
+    assert.match(movedPage(dataOf({ area: 'Khu Thử' }), { lang: 'vi' }), /content="0; url=index\.html#quan"/);
+    assert.match(movedPage(dataOf(), { lang: 'en' }), /content="0; url=index\.html"/);
   });
 });
 
-describe('decision table: the values in "Về Oola" (one card per confirmed fact)', () => {
-  const rows = [
-    ['sugar or ice levels', {}, OPTIONS, [S.vi.v1[0]]],
-    ['brewed on the day', { brewedDaily: true }, {}, [S.vi.v2[0]]],
-    ['seats', { seating: 'Mười chỗ thử' }, {}, [S.vi.v3[0]]],
-    ['size levels only', {}, { options: { sugar: [], ice: [], size: [{ vi: 'Lớn', en: 'Large' }] } }, []],
-    ['all three', { brewedDaily: true, seating: 'Mười chỗ thử' }, OPTIONS, [S.vi.v1[0], S.vi.v2[0], S.vi.v3[0]]],
-  ];
-  for (const [name, s, m, cards] of rows) {
-    test(name, () => {
-      const html = render(s, m)['index.html'];
-      for (const v of [S.vi.v1[0], S.vi.v2[0], S.vi.v3[0]]) assert.equal(html.includes(`<h3>${v}</h3>`), cards.includes(v), v);
-      if (cards.length) assert.match(html, new RegExp(`class="vals vals-${cards.length}"`));
-    });
-  }
-  test('"Pha theo ý bạn" says "ly vừa hay ly lớn" only when sugar, ice and size are all given', () => {
-    assert.doesNotMatch(render({}, OPTIONS)['index.html'], /ly vừa hay ly lớn/);
-    const all = { options: { sugar: [0, 100], ice: [{ vi: 'Ít đá', en: 'Less ice' }], size: [{ vi: 'Lớn', en: 'Large' }] } };
-    assert.match(render({}, all)['index.html'], /ly vừa hay ly lớn/);
+describe('decision table: links in the header, the footer and the phone bar follow the blocks', () => {
+  test('nothing known: only the menu, the other language and the two bar links', () => {
+    const html = render()['index.html'];
+    assert.doesNotMatch(html, /#mon-moi|#topping|#quan/);
+    assert.equal((html.match(/<nav class="day"[\s\S]*?<\/nav>/)[0].match(/<li>/g) || []).length, 2);
+  });
+  test('the third link of the bar: the new drinks, and the phone instead once it is known', () => {
+    const bar = (s) => render(s, group({ new: true }))['thuc-don.html'].match(/<nav class="day"[\s\S]*?<\/nav>/)[0];
+    assert.match(bar({}), /href="index\.html#mon-moi"/);
+    assert.match(bar({ phone: '0900 000 000' }), /href="tel:\+84900000000"/);
+    assert.doesNotMatch(bar({ phone: '0900 000 000' }), /#mon-moi/);
+  });
+  test('the second button of the home page: directions once a map is known, else the new drinks', () => {
+    assert.match(render({}, group({ new: true }))['index.html'], /<a class="nut phu" href="#mon-moi">Món mới<\/a>/);
+    assert.match(render({ address: 'Số 1' }, group({ new: true }))['index.html'], /<a class="nut phu" href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=S%E1%BB%91%201"/);
   });
 });
 
-describe('decision table: menu and find pages', () => {
-  test('menu: empty -> the soon line and no rows; one drink -> rows, no group nav; two groups -> group nav', () => {
+describe('decision table: the menu page', () => {
+  test('no menu: one line, no rows; one group: rows and no jump buttons; two groups: jump buttons', () => {
     const empty = render()['thuc-don.html'];
-    assert.match(empty, new RegExp(S.vi.soon.menu));
-    assert.doesNotMatch(empty, /data-item|class="legend"|class="side"|class="tops"/);
-    const one = render({}, ONE_DRINK)['thuc-don.html'];
-    assert.equal((one.match(/data-item/g) || []).length, 1);
-    assert.doesNotMatch(one, /class="side"|class="soon"/);
-    const two = render({}, { categories: [...ONE_DRINK.categories, { id: 'b', vi: 'Nhóm hai', items: [{ vi: 'Ly hai' }] }] })['thuc-don.html'];
-    assert.match(two, /<nav class="side"/);
+    assert.match(empty, new RegExp(S.vi.soonMenu));
+    assert.doesNotMatch(empty, /class="dong"|class="chips"/);
+    const one = render({}, group({}))['thuc-don.html'];
+    assert.equal((one.match(/class="dong"/g) || []).length, 1);
+    assert.doesNotMatch(one, /class="chips"/);
+    const two = render({}, { categories: [...group({}).categories, { id: 'b', vi: 'Nhóm hai', items: [{ vi: 'Ly Hai' }] }] })['thuc-don.html'];
+    assert.equal((two.match(/<nav class="chips"[\s\S]*?<\/nav>/)[0].match(/<a /g) || []).length, 2);
   });
-  test('menu: the options legend appears with options; toppings only with a menu', () => {
-    assert.match(render({}, { ...ONE_DRINK, ...OPTIONS })['thuc-don.html'], /class="legend"><b>Pha theo ý bạn:<\/b> Đường: 0% · 50% · 100%\./);
-    const tops = { toppings: [{ vi: 'Topping thử', price: 5000 }] };
-    assert.doesNotMatch(render({}, tops)['thuc-don.html'], /class="tops"/);
-    assert.match(render({}, { ...ONE_DRINK, ...tops })['thuc-don.html'], /class="tops"[\s\S]*\+5\.000đ/);
-  });
-  test('menu: a drink without a price shows no price at all (never a place-holder)', () => {
-    const html = render({}, { categories: [{ id: 'a', vi: 'Nhóm', items: [{ vi: 'Ly không giá' }] }] })['thuc-don.html'];
-    assert.doesNotMatch(html, /class="price"|\[GIÁ\]|xx\.000/);
-  });
-  const findRows = [
-    ['nothing', {}, false],
-    ['parking', { parking: 'Gửi xe thử' }, true],
-    ['seating', { seating: 'Chỗ thử' }, true],
-    ['facebook', { facebook: 'https://www.facebook.com/thu' }, true],
-    ['phone', { phone: '0900 000 000' }, true],
+  const rows = [
+    ['no star, no new', {}, false, false],
+    ['a star', { star: true }, true, false],
+    ['a new dish', { new: true }, false, true],
+    ['both', { star: true, new: true }, true, true],
   ];
-  for (const [name, s, shown] of findRows) {
-    test(`find page with ${name}: ${shown ? 'the facts card' : 'the soon line'}`, () => {
-      const html = render(s)['tim-quan.html'];
-      assert.equal(/<div class="w find">/.test(html), shown);
-      assert.equal(html.includes(S.vi.soon.place), !shown);
+  for (const [name, item, star, fresh] of rows) {
+    test(`the legend with ${name}`, () => {
+      const html = render({}, group(item))['thuc-don.html'];
+      assert.equal(/class="chu-giai"[^\n]*Nên thử/.test(html), star);
+      assert.equal(/class="chu-giai"[^\n]*Món mới/.test(html), fresh);
     });
   }
-  test('find page: the drawn map only beside a real Maps link; otherwise the stacked logo', () => {
-    assert.doesNotMatch(render({ phone: '0900 000 000' })['tim-quan.html'], /class="map"/);
-    assert.match(render({ phone: '0900 000 000' })['tim-quan.html'], /class="find-art"/);
-    assert.match(render({ mapsLink: 'https://maps.app.goo.gl/thu123' })['tim-quan.html'], /<a class="map" href="https:\/\/maps\.app\.goo\.gl\/thu123" target="_blank" rel="noopener noreferrer">/);
+  test('sizes: two prices and their heading only with a large price; one price otherwise', () => {
+    const sizes = [{ vi: 'Ly vừa', en: 'Regular' }, { vi: 'Ly lớn', en: 'Large' }];
+    const one = render({}, { ...group({}), sizes })['thuc-don.html'];
+    assert.doesNotMatch(one, /Ly vừa|hai-co/);
+    const two = render({}, { ...group({ priceLarge: 37000 }), sizes })['thuc-don.html'];
+    assert.match(two, /hai-co[\s\S]*Ly vừa[\s\S]*Ly lớn[\s\S]*30\.000đ[\s\S]*37\.000đ/);
   });
-  test('header: "Chỉ đường" only once the address or a Maps link is known', () => {
-    for (const f of ['index.html', 'thuc-don.html', 'tim-quan.html']) assert.doesNotMatch(render()[f].split('</header>')[0], /Chỉ đường/);
-    assert.match(render({ address: 'Số 1' })['thuc-don.html'].split('</header>')[0], /google\.com\/maps\/search\/\?api=1&amp;query=S%E1%BB%91%201/);
+  test('sugar and ice levels and the price note only when given', () => {
+    assert.doesNotMatch(render({}, group({}))['thuc-don.html'], /ngotda|ghi-chu/);
+    const html = render({}, { ...group({}), options: { sugar: [0, 50, 100], ice: [] }, note: 'Ghi chú thử' })['thuc-don.html'];
+    assert.match(html, /Ngọt<\/span><span class="muc"><span>0%<\/span><span>50%<\/span><span>100%<\/span>/);
+    assert.doesNotMatch(html, /<span class="nhan">Đá<\/span>/);
+    assert.match(html, /class="chan ghi-chu">Ghi chú thử/);
+  });
+  test('a dish without a price shows no price; a topping shows "+"; a dish without a core gets an empty ring', () => {
+    assert.doesNotMatch(render({}, group({ price: null }))['thuc-don.html'], /class="gia"/);
+    assert.match(render({}, group({}, { addOn: true }))['thuc-don.html'], /class="gia">\+30\.000đ/);
+    assert.match(render({}, group({ core: null }))['thuc-don.html'], /class="vong rong"/);
+  });
+  test('English pages: the English name first, the Vietnamese one under it; a dish without English stays Vietnamese', () => {
+    const html = render({}, group({}))['en/menu.html'];
+    assert.match(html, /<b class="ten">Test Drink<\/b>/);
+    assert.match(html, /<small class="en" lang="vi">Ly Thử<\/small>/);
+    assert.match(render({}, group({ en: null }))['en/menu.html'], /<b class="ten" lang="vi">Ly Thử<\/b>/);
   });
 });
 
-// ISTQB decision table: page (home, menu, find) x "its own facts are known" -> the description in <head>, which search
-// results and link previews show. Error guessing: a preview that promises a menu, an address or opening hours while
-// the page itself only says "posted soon"; a fact of one page switching the description of another.
-describe('decision table: the description of a page promises only what the page shows', () => {
+describe('toppings on the home page: one sentence when all cost the same, else a price each', () => {
+  const two = (a, b) => ({ categories: [{ id: 't', vi: 'Topping', addOn: true, items: [{ vi: 'A', price: a }, { vi: 'B', price: b }] }] });
+  test('same price', () => {
+    const html = render({}, two(10000, 10000))['index.html'];
+    assert.match(html, /Topping nào cũng 10\.000đ\./);
+    assert.doesNotMatch(html, /\+10\.000đ/);
+  });
+  test('two prices', () => {
+    const html = render({}, two(10000, 12000))['index.html'];
+    assert.doesNotMatch(html, /Topping nào cũng/);
+    assert.match(html, /\+10\.000đ[\s\S]*\+12\.000đ/);
+  });
+});
+
+// Error guessing: a preview that promises a menu or a place which the page itself does not show.
+describe('titles and descriptions promise only what the page shows', () => {
   const desc = (html) => html.match(/<meta name="description" content="([^"]*)">/)[1];
-  const ogDesc = (html) => html.match(/<meta property="og:description" content="([^"]*)">/)[1];
-  const PHONE = { phone: '0900 000 000' };
+  const og = (html) => html.match(/<meta property="og:description" content="([^"]*)">/)[1];
+  const title = (html) => html.match(/<title>([^<]*)<\/title>/)[1];
   const rows = [
-    // page, the shop's facts, the menu, the description expected
-    ['thuc-don.html', {}, {}, S.vi.soon.menu],
-    ['en/menu.html', {}, {}, S.en.soon.menu],
-    ['thuc-don.html', HOURS, {}, S.vi.soon.menu],
-    ['thuc-don.html', {}, ONE_DRINK, S.vi.descriptions.menu],
-    ['en/menu.html', {}, ONE_DRINK, S.en.descriptions.menu],
-    ['tim-quan.html', {}, {}, `${S.vi.findLead} ${S.vi.soon.place}`],
-    ['en/find-us.html', {}, {}, `${S.en.findLead} ${S.en.soon.place}`],
-    ['tim-quan.html', {}, ONE_DRINK, `${S.vi.findLead} ${S.vi.soon.place}`],
-    ['tim-quan.html', HOURS, {}, S.vi.descriptions.find],
-    ['en/find-us.html', PHONE, {}, S.en.descriptions.find],
-    ['index.html', {}, {}, S.vi.descriptions.home],
-    ['en/index.html', HOURS, ONE_DRINK, S.en.descriptions.home],
+    ['thuc-don.html', {}, {}, S.vi.soonMenu, 'Thực đơn · Oola'],
+    ['en/menu.html', {}, {}, S.en.soonMenu, 'Menu · Oola'],
+    ['thuc-don.html', { area: 'Khu Thử' }, group({}), S.vi.menuDescription, 'Thực đơn · Oola Khu Thử'],
+    ['index.html', {}, {}, 'Oola: Một ngụm, ô la!', 'Oola · Một ngụm, ô la!'],
+    ['index.html', { area: 'Khu Thử', line: { vi: 'Câu thử', en: 'Test line' } }, group({}), `Oola Khu Thử: Câu thử. ${S.vi.homeDescription}`, 'Oola Khu Thử · Câu thử'],
+    ['en/index.html', { line: { vi: 'Câu thử', en: 'Test line' } }, {}, 'Oola: Test line.', 'Oola · Test line'],
   ];
-  for (const [file, shop, menu, expected] of rows) {
-    test(`${file} with ${JSON.stringify(Object.keys(shop))} and ${menu.categories ? 'a drink' : 'no menu'}`, () => {
+  for (const [file, shop, menu, expected, head] of rows) {
+    test(`${file} with ${JSON.stringify(Object.keys(shop))} and ${menu.categories ? 'a dish' : 'no menu'}`, () => {
       const html = render(shop, menu)[file];
       assert.equal(desc(html), expected);
-      assert.equal(ogDesc(html), expected, 'the link preview says the same as the search result');
+      assert.equal(og(html), expected, 'the link preview says the same as the search result');
+      assert.equal(title(html), head);
     });
   }
-  test('with nothing given, no description speaks of a menu to read, of an address or of directions as if they were there', () => {
-    const pages = render();
-    for (const f of ['thuc-don.html', 'en/menu.html', 'tim-quan.html', 'en/find-us.html']) {
-      assert.match(desc(pages[f]), /sẽ đăng sớm|will be posted soon/, f);
-      assert.doesNotMatch(desc(pages[f]), /chỉ đường|directions|Thực đơn của Oola|The menu of Oola/, f);
-    }
+});
+
+describe('schema.org holds only given facts', () => {
+  const ld = (html) => JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+  test('nothing given: name, tagline, addresses of the site', () => assert.deepEqual(Object.keys(ld(render()['index.html'])).sort(), ['@context', '@type', 'image', 'logo', 'name', 'slogan', 'url']));
+  test('the area alone is a locality, never a street', () => assert.deepEqual(ld(render({ area: 'Khu Thử' })['index.html']).address, { '@type': 'PostalAddress', addressLocality: 'Khu Thử', addressCountry: 'VN' }));
+  test('the menu page carries the dishes with prices in VND', () => {
+    const m = ld(render({}, group({}))['thuc-don.html']).hasMenu;
+    assert.deepEqual(m.hasMenuSection[0].hasMenuItem[0], { '@type': 'MenuItem', name: 'Ly Thử', offers: { '@type': 'Offer', price: 30000, priceCurrency: 'VND' } });
   });
 });

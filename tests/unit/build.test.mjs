@@ -1,21 +1,21 @@
 // The build as a whole, driven through DATA_DIR / DIST_DIR / SITE_URL. ISTQB: equivalence partitions of the data
-// (committed data, empty fixture, filled fixture, hostile text), the refusal of wrong data (exit code and message),
-// and the security of the output: every data value escaped, no place-holder, no sample word, no ordering or payment.
-import { test, describe, before } from 'node:test';
+// (committed data, empty fixture, filled fixture, hostile text), the refusal of wrong data (exit code and message), and
+// the security of the output: every data value escaped, no place-holder, no sample word, no ordering or payment.
+import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ANY_TOKEN, FORBIDDEN, UNCONFIRMED } from '../words.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const readJson = (f) => JSON.parse(readFileSync(path.join(root, f), 'utf8'));
 const SHOP = readJson('data/shop.json');
 const MENU = readJson('data/menu.json');
-const FSHOP = readJson('tests/fixtures/filled/shop.json');
-const FMENU = readJson('tests/fixtures/filled/menu.json');
 const tmp = mkdtempSync(path.join(tmpdir(), 'oola-build-'));
+after(() => rmSync(tmp, { recursive: true, force: true }));
 let n = 0;
 
 /** Builds with this shop and menu data; returns { ok, out, dist }. */
@@ -33,80 +33,101 @@ function build(shop, menu, env = {}) {
   }
 }
 const page = (dist, f) => readFileSync(path.join(dist, f), 'utf8');
-const htmlFiles = (dist) => readdirSync(dist, { recursive: true }).map(String).filter((f) => f.endsWith('.html'));
+const htmlFiles = (dist) => readdirSync(dist, { recursive: true }).map((f) => String(f).replace(/\\/g, '/')).filter((f) => f.endsWith('.html')).sort();
 const links = (dist) => execFileSync(process.execPath, ['scripts/check-links.mjs', dist], { cwd: root, env: { ...process.env, SITE_URL: '' }, stdio: 'pipe' }).toString();
 /** The visible words of a page: no tags, no scripts, no attributes. */
 const words = (html) => html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<head>[\s\S]*?<\/head>/, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
-const ANY_TOKEN = /\[[\p{Lu}\d][\p{Lu}\d\s.…‑-]*\]/u;
-const FORBIDDEN = [/\bmẫu\b/iu, /\bsample/i, /coming soon|đang cập nhật|lorem|\bTBD\b/i, /đặt món|gọi món online|giỏ hàng|\border online\b|\bcart\b/iu, /số tài khoản|account number|VietQR|chuyển khoản|\bQR\b/iu];
 
-describe('the committed data (nothing confirmed yet): the empty site', () => {
+describe('the committed data: the real site', () => {
   let r;
   before(() => {
     r = build(SHOP, MENU);
   });
-  test('builds 7 pages (3 Vietnamese, 3 English, 404) and passes the link check', () => {
+  test('builds the four pages, the 404 and the two moved addresses, and passes the link check', () => {
     assert.equal(r.ok, true, r.out);
     assert.match(r.out, /Built 7 pages for https:\/\/qa-io-vn\.github\.io\/oola-web\//);
-    assert.deepEqual(htmlFiles(r.dist).map((f) => f.replace(/\\/g, '/')).sort(), ['404.html', 'en/find-us.html', 'en/index.html', 'en/menu.html', 'index.html', 'thuc-don.html', 'tim-quan.html']);
+    assert.deepEqual(htmlFiles(r.dist), ['404.html', 'en/find-us.html', 'en/index.html', 'en/menu.html', 'index.html', 'thuc-don.html', 'tim-quan.html']);
     assert.match(links(r.dist), /Link check OK/);
   });
-  test('no "[" place-holder, no "mẫu"/"sample", no ordering, cart or bank wording anywhere in the output', () => {
+  test('no "[" place-holder, no sample word, no order, cart, payment or old name anywhere in the output', () => {
     for (const f of htmlFiles(r.dist)) {
       const html = page(r.dist, f);
       assert.doesNotMatch(html, ANY_TOKEN, f);
-      assert.doesNotMatch(words(html), /\[/, `${f}: a "[" in the visible text`);
+      assert.doesNotMatch(words(html), /\[|\bnull\b|undefined|NaN/, `${f}: a hole in the visible text`);
       for (const re of FORBIDDEN) assert.doesNotMatch(html, re, `${f} matches ${re}`);
     }
   });
-  test('the empty site still looks complete: hero, tagline in both languages, drawings, one soon line on each page', () => {
-    const home = page(r.dist, 'index.html');
-    assert.match(home, /<h1 id="hero-title"><span class="h-vi" lang="vi">Một ngụm, ô la!<\/span><span class="h-en" lang="en">One sip, oh-la!<\/span><\/h1>/);
-    assert.match(home, /<p class="kick">Trà · Đồ uống · Ecopark<\/p>/);
-    assert.equal((home.match(/assets\/art\/ly-[a-z]+\.svg/g) || []).length, 8);
-    assert.match(home, /Thực đơn, địa chỉ và giờ mở cửa: Oola sẽ đăng sớm\./);
-    assert.match(page(r.dist, 'thuc-don.html'), /Thực đơn và giá: Oola sẽ đăng sớm\./);
-    assert.match(page(r.dist, 'tim-quan.html'), /Địa chỉ và giờ mở cửa: Oola sẽ đăng sớm\./);
-    assert.match(page(r.dist, 'en/index.html'), /The menu, address and opening hours will be posted soon\./);
-  });
-  test('no block of a fact the shop has not given: favourites, options, about, visit, map, legal line, social links, prices', () => {
+  test('nothing that nobody confirmed: sugar, ice, sizes, today, the number 24, tax, hours, phone, map, terms, tray', () => {
     for (const f of htmlFiles(r.dist)) {
-      const html = page(r.dist, f);
-      assert.doesNotMatch(html, /id="(fav|mix|about|visit)-title"|class="(map|legal|price|legend|tops|status)"|data-hours-status|tel:|zalo\.me|facebook\.com|google\.com\/maps|maps\.app/, f);
+      for (const re of UNCONFIRMED) assert.doesNotMatch(words(page(r.dist, f)), re, `${f} matches ${re}`);
+      assert.doesNotMatch(page(r.dist, f), /href="tel:|zalo\.me|facebook\.com|google\.[a-z.]+\/maps|maps\.app|data-hours-status|id="hai-ly"|class="chan phap-ly"/, f);
     }
   });
-  test('schema.org holds only the name, tagline and kicker', () => {
-    const ld = JSON.parse(page(r.dist, 'index.html').match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
-    assert.deepEqual(Object.keys(ld).sort(), ['@context', '@type', 'description', 'image', 'inLanguage', 'logo', 'name', 'slogan', 'url']);
-    assert.equal(ld.slogan, 'Một ngụm, ô la!');
+  test('home: the shout, the shop’s own line, the shelf, the new dishes, the toppings, the area', () => {
+    const home = page(r.dist, 'index.html');
+    assert.match(home, /<h1 class="reo" id="reo">Một ngụm,<br>ô la!<\/h1>/);
+    assert.match(home, /<p class="than">Trà ô long đậm vị\.<br>Trà sữa, trà trái cây, matcha\.<\/p>/);
+    assert.deepEqual([...home.matchAll(/<h3 class="ten">([^<]+)<\/h3>/g)].map((m) => m[1]), ['Gạo Rang Hổ Phách', 'Ô Long Lúa Mạch', 'Cold Brew Dứa']);
+    assert.equal((home.match(/href="thuc-don\.html#mon-/g) || []).length, 5);
+    assert.match(home, /Topping nào cũng 10\.000đ\./);
+    assert.match(home, /Quán ở Ecopark\./);
+    assert.match(page(r.dist, 'en/index.html'), /<h1 class="reo" id="reo">One sip,<br>oh la!<\/h1>/);
+  });
+  test('menu: all 53 dishes with their price in both languages, a ring with a core beside each', () => {
+    for (const f of ['thuc-don.html', 'en/menu.html']) {
+      const html = page(r.dist, f);
+      const rows = [...html.matchAll(/<li class="dong"[\s\S]*?<\/li>/g)].map((m) => m[0]);
+      assert.equal(rows.length, 53, f);
+      for (const row of rows) {
+        assert.match(row, /class="gia">\+?\d{2}\.000đ</, row.slice(0, 80));
+        assert.match(row, /class="vong"><img src="(\.\.\/)?assets\/art\/ruot-/, row.slice(0, 80));
+      }
+      assert.equal((html.match(/<nav class="chips"[\s\S]*?<\/nav>/)[0].match(/<a /g) || []).length, 10);
+    }
+  });
+  test('only the drawings that a page uses are published; the fonts travel with their licence', () => {
+    assert.equal(existsSync(path.join(r.dist, 'assets/art/khay-quai.svg')), false);
+    for (const f of ['Lexend', 'Unbounded']) assert.match(page(r.dist, `assets/fonts/OFL-${f}.txt`), /SIL OPEN FONT LICENSE/i);
+  });
+  test('the logo has one source: src/logo/ gives the header, the footer and the tab icon', () => {
+    for (const [a, b] of [['logo.svg', 'assets/logo/logo.svg'], ['logo-dem.svg', 'assets/logo/logo-dem.svg'], ['bieu-tuong.svg', 'favicon.svg']]) assert.equal(page(r.dist, b), readFileSync(path.join(root, 'src/logo', a), 'utf8'));
   });
 });
 
-describe('the filled fixture (invented facts, test only): every block appears', () => {
+describe('the empty fixture: still a whole page, with nothing promised', () => {
+  test('builds, passes the link check, holds the shout and no block without facts', () => {
+    const r = build(readJson('tests/fixtures/empty/shop.json'), readJson('tests/fixtures/empty/menu.json'));
+    assert.equal(r.ok, true, r.out);
+    assert.match(links(r.dist), /Link check OK/);
+    const home = page(r.dist, 'index.html');
+    assert.match(home, /Một ngụm,<br>ô la!/);
+    assert.equal((home.match(/<section /g) || []).length, 1);
+    assert.match(page(r.dist, 'thuc-don.html'), /Oola sẽ đăng thực đơn sớm\./);
+  });
+});
+
+describe('the filled fixture (invented facts, test only): every part appears', () => {
   let r;
   before(() => {
-    r = build(FSHOP, FMENU);
+    r = build(readJson('tests/fixtures/filled/shop.json'), readJson('tests/fixtures/filled/menu.json'));
   });
   test('builds and passes the link check', () => {
     assert.equal(r.ok, true, r.out);
     assert.match(links(r.dist), /Link check OK/);
   });
-  test('home: intro, buttons, favourites (4 at most), options, about with three values, visit with map, legal line', () => {
+  test('home: shelf (5 at most), new (3 at most), sugar, toppings, tray, place, legal line', () => {
     const home = page(r.dist, 'index.html');
-    for (const re of [/<p class="intro">Câu giới thiệu thử của quán\.<\/p>/, /id="fav-title"/, /id="mix-title"/, /id="about-title"/, /class="vals vals-3"/, /id="visit-title"/, /<a class="map"/, /class="legal">Hộ kinh doanh Thử/, /href="tel:\+84900000000"/])
-      assert.match(home, re);
-    assert.equal((home.match(/<li class="dish">/g) || []).length, 4);
-  });
-  test('menu: every drink, prices formatted, the large size, the English name under the Vietnamese one', () => {
-    const vi = page(r.dist, 'thuc-don.html');
-    assert.equal((vi.match(/data-item/g) || []).length, 7);
-    assert.deepEqual([...vi.matchAll(/<p class="price"><span class="amt">([^<]+)<\/span>/g)].map((m) => m[1]), ['35.000đ', '38.000đ', '40.000đ', '40.000đ', '30.000đ', '45.000đ']);
-    assert.match(vi, /<b class="nm">Ly thử một<\/b><i lang="en">Test drink one<\/i>/);
-    assert.match(vi, /<small class="lg">Lớn <span class="amt">42\.000đ<\/span><\/small>/);
-    assert.match(page(r.dist, 'en/menu.html'), /<b class="nm" lang="vi">Ly thử một<\/b><i lang="en">Test drink one<\/i>/);
+    for (const re of [/id="ke-t"/, /id="mon-moi"/, /id="ngot-t"/, /id="topping"/, /id="hai-ly"/, /id="quan"/, /class="chan phap-ly">Hộ kinh doanh Thử · Số 1 Đường Thử, Khu Thử · <a href="tel:\+84900000000">/]) assert.match(home, re);
+    assert.equal((home.match(/href="thuc-don\.html#mon-/g) || []).length, 5);
+    assert.equal((home.match(/<h3 class="ten">/g) || []).length, 3);
   });
   test('every outside link opens a new tab with rel="noopener noreferrer"', () => {
-    for (const f of htmlFiles(r.dist)) for (const a of page(r.dist, f).matchAll(/<a\b[^>]*href="https?:[^"]*"[^>]*>/g)) assert.match(a[0], /target="_blank" rel="noopener noreferrer"/, f);
+    let seen = 0;
+    for (const f of htmlFiles(r.dist)) for (const a of page(r.dist, f).matchAll(/<a\b[^>]*href="https?:[^"]*"[^>]*>/g)) {
+      assert.match(a[0], /target="_blank" rel="noopener noreferrer"/, f);
+      seen++;
+    }
+    assert.ok(seen > 3);
   });
 });
 
@@ -116,8 +137,8 @@ describe('wrong data stops the build with a clear message', () => {
     ['zalo over http', { ...SHOP, zalo: 'http://zalo.me/1' }, MENU, /zalo must be/],
     ['javascript: link', { ...SHOP, facebook: 'javascript:alert(1)' }, MENU, /facebook must be/],
     ['hours 24:00', { ...SHOP, hours: [{ days: [1], vi: 'a', en: 'b', open: '08:00', close: '24:00' }] }, MENU, /HH:MM/],
-    ['day 7', { ...SHOP, hours: [{ days: [7], vi: 'a', en: 'b', open: '08:00', close: '22:00' }] }, MENU, /days/],
     ['price 35.000đ as text', SHOP, { ...MENU, categories: [{ id: 'a', vi: 'A', items: [{ vi: 'B', price: '35.000đ' }] }] }, /price/],
+    ['a drawing out of the folder', SHOP, { ...MENU, categories: [{ id: 'a', vi: 'A', items: [{ vi: 'B', core: '../../data/site' }] }] }, /no drawing/],
     ['unknown field', { ...SHOP, wifiPassword: 'x' }, MENU, /unknown field "wifiPassword"/],
   ];
   for (const [name, s, m, re] of cases) {
@@ -140,16 +161,19 @@ describe('wrong data stops the build with a clear message', () => {
 });
 
 describe('hostile text in the data is escaped everywhere', () => {
-  test('a script tag in names, the story and the address never becomes markup', () => {
+  test('a script tag in names, places and notes never becomes markup', () => {
     const evil = '<script>alert(1)</script>"\'><img src=x onerror=alert(1)>';
+    const dish = (vi, o) => ({ vi, en: evil, desc: { vi: evil, en: evil }, price: 30000, core: 'sua', ...o });
     const r = build(
-      { ...SHOP, address: evil, story: { vi: evil, en: evil }, legalName: evil, seating: evil, intro: evil },
-      { ...MENU, note: { vi: evil, en: evil }, categories: [{ id: 'a', vi: evil, en: evil, items: [{ vi: evil, en: evil, desc: { vi: evil, en: evil }, featured: true }] }], toppings: [{ vi: evil }] },
+      { ...SHOP, area: evil, line: evil, address: evil, legalName: evil, seating: evil, parking: evil, holidays: evil, hours: [{ days: [1], vi: evil, en: evil, open: '08:00', close: '22:00' }] },
+      { ...MENU, note: evil, categories: [{ id: 'a', vi: evil, en: evil, sub: evil, items: [dish(evil, { new: true, shelf: true, cup: 'tran-chau', star: true }), dish(`${evil}2`, { star: true, core: 'xoai' }), dish(`${evil}3`, { star: true, core: 'dau' })] }, { id: 'b', vi: `${evil}b`, addOn: true, items: [dish(`${evil}4`)] }] },
     );
     assert.equal(r.ok, true, r.out);
     for (const f of htmlFiles(r.dist)) {
       const html = page(r.dist, f);
-      assert.doesNotMatch(html, /<script>alert|<img src=x|<[^>]*\sonerror=/, f);
+      assert.doesNotMatch(html, /<script>alert|<img src=x/, f);
+      // inside an attribute the text may stand (its quotes are escaped); as an attribute of its own it may not
+      assert.doesNotMatch(html.replace(/="[^"]*"/g, '=""'), /<[^>]*\sonerror/, f);
       for (const [, body] of html.matchAll(/<script type="application\/(?:ld\+)?json"[^>]*>([\s\S]*?)<\/script>/g)) assert.doesNotThrow(() => JSON.parse(body), f);
     }
     assert.match(page(r.dist, 'index.html'), /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
@@ -162,7 +186,9 @@ describe('the base path', () => {
     assert.equal(r.ok, true, r.out);
     assert.match(page(r.dist, 'index.html'), /<link rel="canonical" href="https:\/\/oola\.example\.vn\/">/);
     assert.match(page(r.dist, '404.html'), /<base href="\/">/);
-    assert.match(readFileSync(path.join(r.dist, 'sitemap.xml'), 'utf8'), /<loc>https:\/\/oola\.example\.vn\/en\/menu\.html<\/loc>/);
+    const map = page(r.dist, 'sitemap.xml');
+    assert.match(map, /<loc>https:\/\/oola\.example\.vn\/en\/menu\.html<\/loc>/);
+    assert.equal((map.match(/<loc>/g) || []).length, 4, 'the moved addresses and the 404 are not in the sitemap');
     for (const f of htmlFiles(r.dist)) assert.doesNotMatch(page(r.dist, f).replace(/<base [^>]*>/, ''), /\s(href|src)="\//, f);
   });
 });

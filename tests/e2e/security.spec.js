@@ -1,22 +1,22 @@
 // Security and privacy of the built site. ISTQB: static analysis of the output (CSP, no inline code, no third-party
-// hosts, no secrets, no place-holder or sample word in the empty site) and dynamic checks (no request off the site,
-// no cookie, no storage).
+// hosts, no secrets, no place-holder, no form) and dynamic checks (no request off the site, no cookie, no storage).
 import { readFile, readdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test, expect, PAGES, BUILDS, SITE_URL, ANY_TOKEN, FORBIDDEN, isPhone } from './fixtures.js';
+import { test, expect, PAGES, BUILDS, SITE_URL, isPhone, settled } from './fixtures.js';
+import { ANY_TOKEN, FORBIDDEN } from '../words.mjs';
 import { findSecrets } from '../../scripts/secret-patterns.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const htmlFiles = async (dir) => (await readdir(dir, { recursive: true })).map(String).filter((f) => f.endsWith('.html'));
+const listed = async (dir) => (await readdir(dir, { recursive: true })).map((f) => String(f).replace(/\\/g, '/'));
 
 test.describe('static checks on the built output', () => {
   test.beforeEach(({}, testInfo) => test.skip(isPhone(testInfo), 'file checks run once'));
 
   for (const out of ['dist', 'dist-empty', 'dist-filled']) {
-    test(`${out}: strict Content-Security-Policy, no inline code, style or handler, safe outside links`, async () => {
-      const files = await htmlFiles(path.join(root, out));
+    test(`${out}: strict Content-Security-Policy, no inline code, style, handler or form, safe outside links`, async () => {
+      const files = (await listed(path.join(root, out))).filter((f) => f.endsWith('.html'));
       expect(files).toHaveLength(7);
       for (const f of files) {
         const html = await readFile(path.join(root, out, f), 'utf8');
@@ -29,8 +29,7 @@ test.describe('static checks on the built output', () => {
         expect(m[1], f).not.toMatch(/unsafe-inline|unsafe-eval|\*|https?:|data:/);
         expect(html, `${f}: inline handler`).not.toMatch(/<[^>]*\son[a-z]+\s*=/i);
         expect(html, `${f}: javascript: URL`).not.toMatch(/javascript:/i);
-        expect(html, `${f}: style attribute`).not.toMatch(/\sstyle\s*=/i);
-        expect(html, `${f}: <style> block`).not.toMatch(/<style/i);
+        expect(html, `${f}: style attribute or block`).not.toMatch(/\sstyle\s*=|<style/i);
         for (const [, attrs, body] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
           if (/type="application\/(ld\+)?json"/.test(attrs)) expect(() => JSON.parse(body), f).not.toThrow();
           else {
@@ -38,67 +37,65 @@ test.describe('static checks on the built output', () => {
             expect(body.trim(), f).toBe('');
           }
         }
-        expect(html, f).not.toMatch(/<(iframe|object|embed|form|input)\b/i);
-        // only these outside names appear: the vocabularies of the markup and, in the filled render, the shop's own links
+        expect(html, f).not.toMatch(/<(iframe|object|embed|form|input|textarea|select)\b/i);
+        // only these outside names appear: the vocabularies of the markup and, in the filled build, the shop's own links
         const hosts = new Set([...html.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((x) => x[1].toLowerCase()));
         const allowed = [new URL(SITE_URL).hostname, 'schema.org', 'www.w3.org', ...(out === 'dist-filled' ? ['maps.app.goo.gl', 'zalo.me', 'www.facebook.com'] : [])];
         for (const h of hosts) expect(allowed, `${f}: ${h}`).toContain(h);
-        for (const a of html.matchAll(/<a\b[^>]*href="https?:[^"]*"[^>]*>/g)) expect(a[0], f).toMatch(/target="_blank" rel="noopener noreferrer"/);
+      }
+    });
+    test(`${out}: no "[" place-holder, no sample word, no order, cart or bank wording, no payment code`, async () => {
+      for (const f of await listed(path.join(root, out))) {
+        expect(f, 'no QR file').not.toMatch(/qr/i);
+        if (!/\.(html|js|css|svg|xml|txt)$/.test(f) || /OFL-/.test(f)) continue;
+        const text = await readFile(path.join(root, out, f), 'utf8');
+        if (f.endsWith('.html')) {
+          expect(text.match(ANY_TOKEN), f).toBeNull();
+          for (const re of FORBIDDEN) expect(text, `${f} ${re}`).not.toMatch(re);
+        }
+        expect(text, f).not.toMatch(FORBIDDEN.at(-1));
       }
     });
   }
 
-  for (const out of ['dist', 'dist-empty']) {
-    test(`${out}: the empty site holds no "[" place-holder, no "mẫu" or "sample", no order, cart or bank wording`, async () => {
-      for (const f of await htmlFiles(path.join(root, out))) {
-        const html = await readFile(path.join(root, out, f), 'utf8');
-        expect(html.match(ANY_TOKEN), f).toBeNull();
-        for (const re of FORBIDDEN) expect(html, `${f} ${re}`).not.toMatch(re);
-      }
-      for (const f of (await readdir(path.join(root, out), { recursive: true })).map(String)) expect(f, 'no QR file').not.toMatch(/qr/i);
-    });
-  }
-
-  test('no trackers, analytics, outside fonts or CDNs in the source; no web font shipped at all', async () => {
+  test('no trackers, analytics, outside fonts or CDNs in the source; the fonts are our own files with their licence', async () => {
     const files = execFileSync('git', ['ls-files', 'src', 'scripts', 'data'], { cwd: root, encoding: 'utf8' }).split('\n').filter((f) => /\.(m?js|css|json|svg)$/.test(f));
-    expect(files.length).toBeGreaterThan(15);
-    for (const f of files) {
-      const text = await readFile(path.join(root, f), 'utf8');
-      expect(text, f).not.toMatch(/googletagmanager|google-analytics|gtag\(|fbq\(|facebook\.net|hotjar|clarity\.ms|fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr|unpkg\.com|cdnjs|@import/i);
-    }
+    expect(files.length).toBeGreaterThan(60);
+    for (const f of files) expect(await readFile(path.join(root, f), 'utf8'), f).not.toMatch(/googletagmanager|google-analytics|gtag\(|fbq\(|facebook\.net|hotjar|clarity\.ms|fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr|unpkg\.com|cdnjs|@import/i);
     const css = await readFile(path.join(root, 'src', 'css', 'main.css'), 'utf8');
-    expect(css).not.toMatch(/@font-face/);
-    const built = (await readdir(path.join(root, 'dist'), { recursive: true })).map(String);
-    expect(built.filter((f) => /\.(woff2?|ttf|otf)$/.test(f))).toEqual([]);
+    for (const [, u] of css.matchAll(/url\("([^"]+)"\)/g)) expect(u).toMatch(/^fonts\/[A-Za-z]+-(latin|vietnamese)\.woff2$/);
+    const fonts = (await listed(path.join(root, 'dist', 'assets', 'fonts'))).sort();
+    expect(fonts).toEqual(['Lexend-latin.woff2', 'Lexend-vietnamese.woff2', 'OFL-Lexend.txt', 'OFL-Unbounded.txt', 'Unbounded-latin.woff2', 'Unbounded-vietnamese.woff2']);
   });
 
   test('no secrets, keys or tokens in tracked files or in the output', async () => {
     // the same list as the gate of the build and of the Pages workflow (scripts/check-secrets.mjs)
-    let files = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).split('\n').filter((f) => /\.(m?js|json|html|css|md|yml|yaml|svg|txt|xml)$/.test(f) && f !== 'pnpm-lock.yaml');
-    for (const out of ['dist', 'dist-filled']) files = files.concat((await readdir(path.join(root, out), { recursive: true })).map(String).filter((f) => /\.(html|css|js|xml|txt|svg)$/.test(f)).map((f) => `${out}/${f}`));
-    expect(files.length).toBeGreaterThan(40);
+    let files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: root, encoding: 'utf8' }).split('\n').filter((f) => /\.(m?js|json|html|css|md|yml|yaml|svg|txt|xml)$/.test(f) && f !== 'pnpm-lock.yaml');
+    for (const out of ['dist', 'dist-filled']) files = files.concat((await listed(path.join(root, out))).filter((f) => /\.(html|css|js|xml|txt|svg)$/.test(f)).map((f) => `${out}/${f}`));
+    expect(files.length).toBeGreaterThan(100);
     // a finding names the file, the line and the kind only, so a failing run never prints the value into a log
     const found = [];
-    for (const f of files) for (const s of findSecrets(await readFile(path.join(root, f), 'utf8'))) found.push(`${f}:${s.line}: ${s.kind}`);
+    for (const f of files) {
+      const text = await readFile(path.join(root, f), 'utf8').catch((e) => { if (e.code === 'ENOENT') return ''; throw e; }); // deleted, not committed yet
+      for (const s of findSecrets(text)) found.push(`${f}:${s.line}: ${s.kind}`);
+    }
     expect(found).toEqual([]);
   });
 
-  test('the committed data holds no fact, e-mail, phone, link or price yet', async () => {
-    for (const f of ['data/shop.json', 'data/menu.json']) {
-      const text = await readFile(path.join(root, f), 'utf8');
-      expect(text, f).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+|\b0\d{9}\b|https?:\/\/|\d{4,}/);
-    }
+  test('the committed data holds no phone, e-mail or link: nothing private, nothing unconfirmed', async () => {
+    for (const f of ['data/shop.json', 'data/menu.json']) expect(await readFile(path.join(root, f), 'utf8'), f).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+|\b0\d{9}\b|\+84|https?:\/\//);
   });
 });
 
 test.describe('runtime privacy', () => {
-  test('no request off the site, no cookie, no storage on any page (both renders)', async ({ page, context }) => {
+  test('no request off the site, no cookie, no storage on any page of the three builds, also after a tap on a ring', async ({ page, context }) => {
     const hosts = new Set();
     page.on('request', (r) => hosts.add(new URL(r.url()).hostname));
     for (const base of Object.values(BUILDS)) {
       for (const p of PAGES) {
         await page.goto(base + p.file);
-        await page.waitForLoadState('networkidle');
+        await settled(page);
+        if (await page.locator('.x1').count()) await page.locator('.x1').click();
       }
     }
     expect([...hosts]).toEqual(['localhost']);

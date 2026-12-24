@@ -1,10 +1,11 @@
 // The data checks of src/templates/data.mjs. ISTQB: equivalence partitions (valid and invalid classes of each field)
-// and boundary values (hours 00:00 / 23:59 / 24:00, days 0 / 6 / 7, sugar 0 / 100 / 101, prices 500 / 499 / 10 000 000,
-// phone 10 / 11 / 9 / 12 digits), plus URL schemes (only https, only the expected host; javascript:, data:, http: refused).
+// and boundary values (hours 00:00 / 23:59 / 24:00, days 0 / 6 / 7, levels 0 / 100 / 101, prices 500 / 499 / 10 000 000,
+// phone 10 / 11 / 9 / 12 digits), plus URL schemes (only https, only the expected host; javascript:, data:, http: refused)
+// and drawing names (never a path out of src/art/).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { validateShop, validateMenu, validateSite, siteUrlFrom, DataError, SHOP_KEYS } from '../../src/templates/data.mjs';
+import { validateShop, validateMenu, validateSite, siteUrlFrom, DataError, SHOP_KEYS, SHOP_TEXTS } from '../../src/templates/data.mjs';
 
 const json = (f) => JSON.parse(readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8'));
 const EMPTY_SHOP = json('tests/fixtures/empty/shop.json');
@@ -25,18 +26,10 @@ describe('the committed data and both fixtures pass', () => {
     ok(validateShop, json('tests/fixtures/filled/shop.json'));
     ok(validateMenu, json('tests/fixtures/filled/menu.json'));
   });
-  test('the committed shop data holds no fact yet: every field null, no hours, no menu', () => {
-    const s = json('data/shop.json');
-    for (const k of SHOP_KEYS) assert.ok(k === 'hours' ? s[k].length === 0 : s[k] === null, k);
-    const m = json('data/menu.json');
-    assert.deepEqual(m.categories, []);
-    assert.deepEqual(m.toppings, []);
-    assert.deepEqual(m.options, { sugar: [], ice: [], size: [] });
-  });
 });
 
 describe('phone: Vietnamese numbers only', () => {
-  for (const p of ['0912 345 678', '0912345678', '0912.345.678', '+84 912 345 678', '+84912345678', '0221 312 3456', null, '', '   ', '[SĐT]'])
+  for (const p of ['0912 345 678', '0912345678', '0912.345.678', '+84 912 345 678', '+84912345678', '0221 312 3456', null, '', '   ', '[SỐ ĐIỆN THOẠI]'])
     test(`accepts ${JSON.stringify(p)}`, () => ok(validateShop, shop({ phone: p })));
   for (const p of ['912345678', '0912 345 67', '0912 345 678 90', '+1 555 123 4567', '0912-345-678', 'gọi quán', '+84 0912 345 678x', 12345])
     test(`refuses ${JSON.stringify(p)}`, () => bad(validateShop, shop({ phone: p }), /phone/));
@@ -45,7 +38,7 @@ describe('phone: Vietnamese numbers only', () => {
 describe('hours: HH:MM 24-hour, days 0 (Sunday) to 6 (Saturday)', () => {
   for (const [open, close] of [['00:00', '23:59'], ['07:30', '22:30'], ['18:00', '02:00'], ['23:59', '00:00']])
     test(`accepts ${open}–${close}`, () => ok(validateShop, shop({ hours: [row({ open, close })] })));
-  for (const t of ['24:00', '23:60', '7:30', '07:5', '0730', '07:30 ', '', null, '7h30'])
+  for (const t of ['24:00', '23:60', '7:30', '07:5', '0730', '07:30 ', '', null, '7h30', '[GIỜ MỞ]'])
     test(`refuses open ${JSON.stringify(t)}`, () => bad(validateShop, shop({ hours: [row({ open: t })] }), /HH:MM/));
   test('refuses opening and closing at the same time', () => bad(validateShop, shop({ hours: [row({ open: '08:00', close: '08:00' })] }), /same time/));
   for (const days of [[0], [6], [0, 1, 2, 3, 4, 5, 6]]) test(`accepts days ${JSON.stringify(days)}`, () => ok(validateShop, shop({ hours: [row({ days })] })));
@@ -72,8 +65,8 @@ describe('links: https only, and only the expected host', () => {
     assert.equal(siteUrlFrom({ url: 'https://a.vn/' }, { SITE_URL: 'https://b.vn/x/' }), 'https://b.vn/x/');
   });
   test('site needs a name and a #rrggbb colour', () => {
-    ok(validateSite, { name: 'Oola', themeColor: '#C0185C' });
-    bad(validateSite, { name: '', themeColor: '#C0185C' }, /name/);
+    ok(validateSite, { name: 'Oola', themeColor: '#FFE1E8' });
+    bad(validateSite, { name: '', themeColor: '#FFE1E8' }, /name/);
     bad(validateSite, { name: 'Oola', themeColor: 'pink' }, /themeColor/);
   });
 });
@@ -91,7 +84,7 @@ describe('shop: shapes of the other fields', () => {
     ok(validateShop, shop({ _note: 'a comment' }));
   });
   test('texts may be a string, a { vi, en } pair or null', () => {
-    for (const k of ['intro', 'address', 'parking', 'seating', 'story', 'holidays']) {
+    for (const k of SHOP_TEXTS) {
       ok(validateShop, shop({ [k]: 'chữ' }));
       ok(validateShop, shop({ [k]: { vi: 'chữ', en: 'text' } }));
       ok(validateShop, shop({ [k]: { vi: 'chữ', en: null } }));
@@ -100,9 +93,9 @@ describe('shop: shapes of the other fields', () => {
       bad(validateShop, shop({ [k]: { vi: 'chữ', fr: 'texte' } }), new RegExp(k));
     }
   });
-  test('brewedDaily: true, false or null only', () => {
-    for (const v of [true, false, null]) ok(validateShop, shop({ brewedDaily: v }));
-    for (const v of ['yes', 1, 'true']) bad(validateShop, shop({ brewedDaily: v }), /brewedDaily/);
+  test('tray: true, false or null only', () => {
+    for (const v of [true, false, null]) ok(validateShop, shop({ tray: v }));
+    for (const v of ['yes', 1, 'true']) bad(validateShop, shop({ tray: v }), /tray/);
   });
   test('addressParts: only the four schema.org parts', () => {
     ok(validateShop, shop({ addressParts: { streetAddress: 'a', addressRegion: 'b' } }));
@@ -113,37 +106,47 @@ describe('shop: shapes of the other fields', () => {
 
 describe('menu', () => {
   const drink = (o) => ({ vi: 'Trà thử', en: 'Test tea', ...o });
-  for (const p of [500, 35000, 10_000_000, null, undefined]) test(`price accepts ${p}`, () => ok(validateMenu, menu({ categories: [cat([drink({ price: p })])] })));
-  for (const p of [0, 499, -35000, 35250, 10_000_500, 35000.5, '35000', '35.000đ']) test(`price refuses ${JSON.stringify(p)}`, () => bad(validateMenu, menu({ categories: [cat([drink({ price: p })])] }), /price/));
-  test('priceLarge needs the regular price', () => {
-    ok(validateMenu, menu({ categories: [cat([drink({ price: 35000, priceLarge: 42000 })])] }));
-    bad(validateMenu, menu({ categories: [cat([drink({ priceLarge: 42000 })])] }), /priceLarge/);
+  const one = (o, m = {}) => menu({ categories: [cat([drink(o)])], ...m });
+  const SIZES = [{ vi: 'Ly vừa', en: 'Regular' }, { vi: 'Ly lớn', en: 'Large' }];
+  for (const p of [500, 35000, 10_000_000, null, undefined]) test(`price accepts ${p}`, () => ok(validateMenu, one({ price: p })));
+  for (const p of [0, 499, -35000, 35250, 10_000_500, 35000.5, '35000', '35.000đ']) test(`price refuses ${JSON.stringify(p)}`, () => bad(validateMenu, one({ price: p }), /price/));
+  test('priceLarge needs the regular price and the names of the two sizes', () => {
+    ok(validateMenu, one({ price: 35000, priceLarge: 42000 }, { sizes: SIZES }));
+    bad(validateMenu, one({ priceLarge: 42000 }, { sizes: SIZES }), /priceLarge/);
+    bad(validateMenu, one({ price: 35000, priceLarge: 42000 }), /sizes/);
   });
-  for (const sugar of [[], [0], [100], [0, 30, 50, 70, 100]]) test(`sugar accepts ${JSON.stringify(sugar)}`, () => ok(validateMenu, menu({ options: { sugar, ice: [], size: [] } })));
-  for (const sugar of [[101], [-1], [50, 30], [50, 50], [12.5], ['50%']]) test(`sugar refuses ${JSON.stringify(sugar)}`, () => bad(validateMenu, menu({ options: { sugar, ice: [], size: [] } }), /sugar/));
-  test('ice and size are lists of { vi, en }', () => {
-    ok(validateMenu, menu({ options: { sugar: [], ice: [{ vi: 'Ít đá', en: 'Less ice' }], size: [{ vi: 'Lớn', en: null }] } }));
-    bad(validateMenu, menu({ options: { sugar: [], ice: ['Ít đá'], size: [] } }), /ice/);
-    bad(validateMenu, menu({ options: { sugar: [], ice: [], size: [{ en: 'Large' }] } }), /size/);
-    bad(validateMenu, menu({ options: { sugar: [], ice: [], size: [], milk: [] } }), /unknown field "milk"/);
+  for (const sizes of [null, SIZES]) test(`sizes accepts ${JSON.stringify(sizes)}`, () => ok(validateMenu, menu({ sizes })));
+  for (const sizes of [[], [SIZES[0]], [...SIZES, SIZES[0]], [{ vi: 'Ly vừa' }, { vi: 'Ly lớn' }], 'M, L']) test(`sizes refuses ${JSON.stringify(sizes)}`, () => bad(validateMenu, menu({ sizes }), /sizes/));
+  for (const k of ['sugar', 'ice']) {
+    const options = (v) => ({ options: { sugar: [], ice: [], [k]: v } });
+    for (const v of [[], [0], [100], [0, 30, 50, 70, 100]]) test(`${k} accepts ${JSON.stringify(v)}`, () => ok(validateMenu, menu(options(v))));
+    for (const v of [[101], [-1], [50, 30], [50, 50], [12.5], ['50%']]) test(`${k} refuses ${JSON.stringify(v)}`, () => bad(validateMenu, menu(options(v)), new RegExp(k)));
+  }
+  test('an unknown option is refused', () => bad(validateMenu, menu({ options: { sugar: [], ice: [], milk: [] } }), /unknown field "milk"/));
+  test('core and cup: only drawings that exist, never a path', () => {
+    ok(validateMenu, one({ core: 'xoai', cup: 'tran-chau' }));
+    for (const v of ['khong-co', '../logo/logo', 'xoai.svg', 'XOAI', '', 3]) {
+      bad(validateMenu, one({ core: v }), /core/);
+      bad(validateMenu, one({ cup: v }), /cup/);
+    }
   });
-  test('art: only the kit drawings', () => {
-    for (const art of ['trasua', 'traicay', 'matcha', 'daxay', 'tranong']) ok(validateMenu, menu({ categories: [cat([drink({ art })], { art })] }));
-    bad(validateMenu, menu({ categories: [cat([drink({ art: 'caphe' })])] }), /art/);
-    bad(validateMenu, menu({ categories: [cat([drink()], { art: '../x' })] }), /art/);
+  test('star, new and shelf: true or false; a dish on the shelf needs a drawn cup', () => {
+    for (const k of ['star', 'new']) {
+      ok(validateMenu, one({ [k]: true }));
+      bad(validateMenu, one({ [k]: 'yes' }), new RegExp(k));
+    }
+    ok(validateMenu, one({ shelf: true, cup: 'tran-chau' }));
+    bad(validateMenu, one({ shelf: true }), /cup/);
   });
-  test('categories: id format, unique ids, a Vietnamese name, a list of drinks', () => {
+  test('categories: id format, unique ids, a Vietnamese name, a list of dishes, each dish once', () => {
     bad(validateMenu, menu({ categories: [cat([], { id: 'Trà Sữa' })] }), /id/);
+    bad(validateMenu, menu({ categories: [cat([], { id: 'mon-moi' })] }), /kept for the page/);
     bad(validateMenu, menu({ categories: [cat([]), cat([])] }), /twice/);
     bad(validateMenu, menu({ categories: [cat([], { vi: '' })] }), /Vietnamese/);
+    bad(validateMenu, menu({ categories: [cat([], { addOn: 'yes' })] }), /addOn/);
     bad(validateMenu, menu({ categories: [cat(null)] }), /items/);
     bad(validateMenu, menu({ categories: [cat([{ en: 'Only English' }])] }), /Vietnamese/);
-    bad(validateMenu, menu({ categories: [cat([drink({ featured: 'yes' })])] }), /featured/);
+    bad(validateMenu, menu({ categories: [cat([drink(), drink()])] }), /twice/);
     bad(validateMenu, menu({ categories: [cat([drink({ photo: 'x.jpg' })])] }), /unknown field "photo"/);
-  });
-  test('toppings: a Vietnamese name and an optional price', () => {
-    ok(validateMenu, menu({ toppings: [{ vi: 'Trân châu', en: 'Pearls', price: 5000 }, { vi: 'Thạch' }] }));
-    bad(validateMenu, menu({ toppings: [{ en: 'Pearls' }] }), /topping/);
-    bad(validateMenu, menu({ toppings: [{ vi: 'Trân châu', price: 0 }] }), /price/);
   });
 });

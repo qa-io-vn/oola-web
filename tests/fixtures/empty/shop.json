@@ -1,5 +1,6 @@
 {
-  "intro": null,
+  "area": null,
+  "line": null,
   "address": null,
   "addressParts": null,
   "mapsLink": null,
@@ -11,6 +12,5 @@
   "holidays": null,
   "parking": null,
   "seating": null,
-  "story": null,
-  "brewedDaily": null
+  "tray": null
 }

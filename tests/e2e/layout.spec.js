@@ -1,129 +1,197 @@
-// Layout and content: no horizontal overflow at 360 and 390 px, Vietnamese text first and English at most 3/4 of its
-// size, and what each render shows (empty: hero, drawings, soon lines; filled: every block). ISTQB: boundary values
-// (the narrowest phone, 360 px) and an equivalence partition per render.
-import { test, expect, PAGES, BUILDS, EMPTY, FILLED, isPhone, openNav } from './fixtures.js';
+// Layout. ISTQB: boundary values of the window (320, the breakpoints 359/360, 599/600, 899/900, 1440/1441, and very wide
+// screens up to 3840 px, a phone held sideways), the numbers of the mock-ups at 390 and 1440 px, tap targets of 44 px.
+import { test, expect, PAGES, REAL, FILLED, EMPTY, isPhone, settled } from './fixtures.js';
 
-test.describe('no horizontal overflow on narrow phones', () => {
-  for (const width of [360, 390]) {
-    test.describe(`${width} px`, () => {
-      test.use({ viewport: { width, height: 800 } });
-      for (const [name, base] of Object.entries(BUILDS)) {
-        test(`${name} render, every page`, async ({ page }, testInfo) => {
-          test.skip(!isPhone(testInfo), 'phone project only');
-          for (const p of [...PAGES.map((x) => x.file), 'nope.html']) {
-            await page.goto(base + p);
-            const { sw, cw, wide } = await page.evaluate(() => ({
-              sw: document.documentElement.scrollWidth,
-              cw: document.documentElement.clientWidth,
-              wide: [...document.querySelectorAll('body *')].filter((e) => {
-                const r = e.getBoundingClientRect();
-                return r.width > 0 && r.right > document.documentElement.clientWidth + 1 && !e.closest('.side, .hero');
-              }).map((e) => e.className || e.tagName).slice(0, 5),
-            }));
-            expect(sw, `${p}: ${wide.join(', ')}`).toBeLessThanOrEqual(cw);
-            expect(wide, p).toEqual([]);
-          }
-        });
+/** Things wider than the window, words cut by their box, and words that lie on other words. */
+const faults = (page) =>
+  page.evaluate(() => {
+    const out = [];
+    const cw = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth > cw) out.push(`the page is ${document.documentElement.scrollWidth} px wide in a window of ${cw}`);
+    const texts = [...document.querySelectorAll('h1, h2, h3, p, .ten, .en, .gia, .nut, .nhan-giot, a, small, .nho')].filter((e) => !e.closest('.sr-only, .skip') && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
+    for (const e of texts) {
+      const r = e.getBoundingClientRect();
+      if (r.right > cw + 1 || r.left < -1) out.push(`out of the window: ${e.className || e.tagName} "${e.textContent.trim().slice(0, 30)}"`);
+      if (e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && getComputedStyle(e).display !== 'inline') out.push(`cut: ${e.className || e.tagName} "${e.textContent.trim().slice(0, 30)}" ${e.scrollWidth} in ${e.clientWidth}`);
+    }
+    // the lines of the leaf texts: no two may overlap (a real overlap, not touching line boxes)
+    const leaves = texts.filter((e) => ![...e.children].some((c) => texts.includes(c)) && !e.closest('.day')).map((e) => {
+      const rects = [];
+      const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        if (walk.currentNode.parentElement.closest('.sr-only')) continue; // words for screen readers only
+        const range = document.createRange();
+        range.selectNodeContents(walk.currentNode);
+        rects.push(...[...range.getClientRects()].filter((r) => r.width > 1));
+      }
+      return { e, rects };
+    });
+    for (let i = 0; i < leaves.length; i++) {
+      for (let j = i + 1; j < leaves.length; j++) {
+        if (leaves[i].e.contains(leaves[j].e) || leaves[j].e.contains(leaves[i].e)) continue;
+        for (const a of leaves[i].rects) for (const b of leaves[j].rects) {
+          const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (w > 2 && h > Math.min(a.height, b.height) * 0.35) out.push(`overlap: "${leaves[i].e.textContent.trim().slice(0, 24)}" and "${leaves[j].e.textContent.trim().slice(0, 24)}"`);
+        }
+      }
+    }
+    return [...new Set(out)].slice(0, 6);
+  });
+
+test.describe('nothing runs out of the window, is cut or lies on other words', () => {
+  const SIZES = [[320, 640], [359, 700], [360, 740], [390, 844], [430, 932], [599, 900], [600, 900], [667, 375], [768, 1024], [844, 390], [899, 700], [900, 700], [1024, 768], [1280, 720], [1440, 900], [1441, 900], [1920, 1080], [2560, 1440], [3840, 2160]];
+  for (const [width, height] of SIZES) {
+    test(`${width} x ${height}`, async ({ page }, testInfo) => {
+      test.skip(isPhone(testInfo), 'sizes are set here, once is enough');
+      await page.setViewportSize({ width, height });
+      for (const base of [REAL, FILLED]) {
+        for (const p of PAGES) {
+          await page.goto(base + p.file);
+          await settled(page);
+          expect(await faults(page), base + p.file).toEqual([]);
+        }
+      }
+      for (const u of [`${EMPTY}index.html`, `${EMPTY}thuc-don.html`, `${REAL}nope.html`, `${EMPTY}en/menu.html`]) {
+        await page.goto(u);
+        expect(await faults(page), u).toEqual([]);
       }
     });
   }
 });
 
-// ISTQB boundary values: 44 px, the smallest side the kit allows for something a finger has to hit. Every link and
-// button of every page, with the phone menu open. A phone number inside the facts list or the legal line is a link in
-// a line of text, not a control (WCAG 2.5.8 leaves those out too); the call button beside it is measured.
-test.describe('tap targets on a phone', () => {
-  for (const [name, base] of Object.entries(BUILDS)) {
-    test(`${name} render: every link and button is at least 44 by 44 px`, async ({ page }, testInfo) => {
-      test.skip(!isPhone(testInfo), 'phone project only');
-      for (const p of [...PAGES.map((x) => x.file), 'nope.html']) {
-        await page.goto(base + p);
-        await openNav(page);
-        const small = await page.evaluate(() =>
-          [...document.querySelectorAll('a[href], button')]
-            .filter((e) => !e.closest('dd, .legal'))
-            .map((e) => ({ text: (e.innerText || e.textContent).trim().slice(0, 30) || e.className, w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height }))
-            .filter((x) => x.w > 0 && (x.w < 44 || x.h < 44)),
-        );
-        expect(small, p).toEqual([]);
-      }
-    });
-  }
+test.describe('the numbers of the mock-ups', () => {
+  const style = (page, sel, prop) => page.locator(sel).first().evaluate((e, p) => getComputedStyle(e)[p], prop);
+  test('home', async ({ page }, testInfo) => {
+    const phone = isPhone(testInfo);
+    await page.goto('index.html');
+    await settled(page);
+    expect(await style(page, 'h1', 'fontSize')).toBe(phone ? '38px' : '112px');
+    expect(await style(page, 'h1', 'fontFamily')).toMatch(/^Unbounded/);
+    expect(await style(page, 'h1', 'color')).toBe('rgb(192, 24, 92)');
+    expect(await style(page, 'h2', 'fontSize')).toBe(phone ? '21px' : '56px');
+    expect(await style(page, '.than', 'fontSize')).toBe(phone ? '16px' : '20px');
+    expect(await style(page, '.than', 'fontFamily')).toMatch(/^Lexend/);
+    const grounds = await page.evaluate(() => [...document.querySelectorAll('main > section')].map((s) => getComputedStyle(s).backgroundColor));
+    expect(grounds).toEqual(['rgb(255, 225, 232)', 'rgb(255, 255, 255)', 'rgb(192, 24, 92)', 'rgb(255, 225, 232)', 'rgb(42, 21, 32)']);
+    // the big name runs from margin to margin
+    const box = await page.locator('.oola').boundingBox();
+    expect(Math.round(box.width)).toBe(phone ? 350 : 1280);
+    // the cups: two in a row on a phone (the fifth stays away), five on a wide screen
+    const cups = page.locator('.hang li');
+    await expect(cups).toHaveCount(5);
+    if (phone) await expect(cups.nth(4)).toBeHidden();
+    else await expect(cups.nth(4)).toBeVisible();
+    expect(await style(page, '.hang img', 'height')).toBe(phone ? '250px' : '420px');
+    // the head: links on a wide screen, the bar at the bottom on a phone
+    await expect(page.locator('.tren nav')).toBeVisible({ visible: !phone });
+    await expect(page.locator('.day')).toBeVisible({ visible: phone });
+  });
+  test('menu', async ({ page }, testInfo) => {
+    const phone = isPhone(testInfo);
+    await page.goto('thuc-don.html');
+    await settled(page);
+    expect(await style(page, '.dautd .to', 'width')).toBe(phone ? '206px' : '469.438px');
+    expect(await style(page, '.dong .vong', 'width')).toBe(phone ? '46px' : '64px');
+    const [a, b] = await Promise.all(['#tra-sua', '#tra-trai-cay'].map((s) => page.locator(s).boundingBox()));
+    if (phone) expect(b.y).toBeGreaterThan(a.y + a.height - 1);
+    else {
+      expect(b.y).toBe(a.y);
+      expect(b.x).toBeGreaterThan(a.x + a.width);
+      // the two columns end near each other
+      const ends = await page.evaluate(() => ['l', 'r'].map((s) => Math.max(...[...document.querySelectorAll(`.n.${s}`)].map((e) => e.getBoundingClientRect().bottom))));
+      expect(Math.abs(ends[0] - ends[1])).toBeLessThan(500);
+    }
+  });
 });
 
-/** Font size in px of the first element matching the selector. */
-const size = (page, sel) => page.locator(sel).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-
-test.describe('Vietnamese first, English at most 3/4 of its size', () => {
-  test('the hero tagline', async ({ page }) => {
+test('the hero of a wide screen: the shout, the words and the buttons keep clear of the straws and the rings', async ({ page }, testInfo) => {
+  test.skip(isPhone(testInfo), 'wide screens');
+  for (const width of [900, 1024, 1200, 1440, 1920, 3840]) {
+    await page.setViewportSize({ width, height: 900 });
     for (const f of ['index.html', 'en/index.html']) {
       await page.goto(f);
-      const vi = await size(page, '.hero h1 .h-vi');
-      const en = await size(page, '.hero h1 .h-en');
-      expect(en / vi, f).toBeLessThanOrEqual(0.75);
-      const [yVi, yEn] = await Promise.all(['.h-vi', '.h-en'].map((s) => page.locator(`.hero h1 ${s}`).evaluate((e) => e.getBoundingClientRect().top)));
-      expect(yVi).toBeLessThan(yEn);
+      await settled(page);
+      const r = await page.evaluate(() => {
+        const o = document.querySelector('.oola').getBoundingClientRect();
+        const box = (s) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(s)); const b = range.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
+        return { ringTop: o.bottom - (o.width * 201.5) / 718, strawL: o.left + (o.width * 446) / 718, strawR: o.left + (o.width * 488) / 718, head: document.querySelector('.tren').getBoundingClientRect().bottom, h1: box('h1'), moi: box('.moi') };
+      });
+      const at = `${f} at ${width}`;
+      expect(r.h1.r, at).toBeLessThan(r.strawL);
+      expect(r.h1.b, at).toBeLessThan(r.ringTop + 4);
+      expect(r.h1.t, at).toBeGreaterThan(r.head - 20);
+      expect(r.moi.l, at).toBeGreaterThan(r.strawR + 4);
+      expect(r.moi.b, at).toBeLessThan(r.ringTop);
+      expect(r.moi.t, at).toBeGreaterThan(r.head - 10);
     }
-  });
-  test('drink names on the menu and the favourites (filled render), and the 404', async ({ page }) => {
-    for (const [f, row] of [['thuc-don.html', '.row'], ['en/menu.html', '.row'], ['index.html', '.dish']]) {
-      await page.goto(FILLED + f);
-      const vi = await size(page, `${row} .nm`);
-      const en = await size(page, `${row} i[lang="en"]`);
-      expect(en / vi, f).toBeLessThanOrEqual(0.75);
-    }
-    await page.goto('nope.html');
-    expect((await size(page, '.nf .en')) / (await size(page, '.nf p'))).toBeLessThanOrEqual(0.75);
-  });
+  }
 });
 
-test.describe('empty render', () => {
-  test('home: hero, kicker, three cups, the soon line and five drawn cups; nothing else', async ({ page }) => {
-    await page.goto(`${EMPTY}index.html`);
-    await expect(page.locator('.hero .art img')).toHaveCount(3);
-    await expect(page.locator('.soon')).toHaveText('Thực đơn, địa chỉ và giờ mở cửa: Oola sẽ đăng sớm.');
-    await expect(page.locator('.cups img')).toHaveCount(5);
-    for (const sel of ['.sig', '.mix', '#about-title', '.visit', '.map', '.legal', '.status', '.hero .cta', '.r .btn']) await expect(page.locator(sel), sel).toHaveCount(0);
-    await expect(page.locator('main section')).toHaveCount(2);
-  });
-  test('menu and find pages: a title and the soon line', async ({ page }) => {
-    await page.goto(`${EMPTY}en/menu.html`);
-    await expect(page.locator('.soon')).toHaveText('The menu and prices will be posted soon.');
-    await expect(page.locator('[data-item]')).toHaveCount(0);
-    await page.goto(`${EMPTY}tim-quan.html`);
-    await expect(page.locator('.soon')).toHaveText('Địa chỉ và giờ mở cửa: Oola sẽ đăng sớm.');
-    await expect(page.locator('.page-h .sub')).toHaveText('Oola ở Ecopark.');
-    await expect(page.locator('.card, .map')).toHaveCount(0);
-  });
+// Regression: the picture of the big name once lay over the two buttons of a wide screen.
+test('nothing lies over a link or a button: a tap at its middle reaches it', async ({ page }, testInfo) => {
+  const widths = isPhone(testInfo) ? [320, 390, 600, 844] : [900, 1024, 1440, 1920];
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const u of [`${REAL}index.html`, `${REAL}thuc-don.html`, `${FILLED}index.html`]) {
+      await page.goto(u);
+      const covered = await page.evaluate(() => {
+        const out = [];
+        for (const e of document.querySelectorAll('a[href], button')) {
+          if (e.matches('.skip') || !e.getClientRects().length) continue;
+          e.scrollIntoView({ block: 'center', behavior: 'instant' });
+          const r = e.getClientRects()[0];
+          const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (!top || !(e.contains(top) || top.contains(e))) out.push(`${e.textContent.trim().slice(0, 30) || e.className} under ${top?.className?.baseVal ?? top?.className ?? top?.tagName}`);
+        }
+        return out;
+      });
+      expect(covered, `${u} at ${width}`).toEqual([]);
+    }
+  }
 });
 
-test.describe('filled render', () => {
-  test('home: every block appears, favourites at most four, no soon line', async ({ page }) => {
-    await page.goto(`${FILLED}index.html`);
-    for (const sel of ['.intro', '.hero .btn.k', '.hero .btn.ok', '.sig', '.mix', '#about-title', '.visit', '.map', '.legal']) await expect(page.locator(sel).first(), sel).toBeVisible();
-    await expect(page.locator('.r .btn.p')).toHaveCount(1);
-    await expect(page.locator('.sig .dish')).toHaveCount(4);
-    await expect(page.locator('.vals li')).toHaveCount(3);
-    await expect(page.locator('.soon')).toHaveCount(0);
-  });
-  test('the open-now line follows the shop clock (Friday 10:00 = open until 22:00)', async ({ page }) => {
-    await page.goto(`${FILLED}index.html`);
-    await expect(page.locator('.hero .status')).toHaveText('Đang mở · đến 22:00');
-    await page.goto(`${FILLED}en/find-us.html`);
-    await expect(page.locator('.status')).toHaveText('Open now · until 22:00');
-  });
-  test('menu: seven drinks in three groups with prices, options legend, toppings', async ({ page }) => {
-    await page.goto(`${FILLED}thuc-don.html`);
-    await expect(page.locator('[data-item]')).toHaveCount(7);
-    await expect(page.locator('.cat')).toHaveCount(3);
-    await expect(page.locator('.legend')).toContainText('Đường: 0% · 30% · 50% · 70% · 100%');
-    await expect(page.locator('.tops li')).toHaveCount(2);
-    await expect(page.locator('.row').first().locator('.price')).toContainText('35.000đ');
-  });
-  test('find: the facts, the buttons and the drawn map linking to Google Maps', async ({ page }) => {
-    await page.goto(`${FILLED}tim-quan.html`);
-    await expect(page.locator('.find dt')).toHaveText(['Địa chỉ', 'Giờ mở cửa', 'Điện thoại', 'Gửi xe', 'Chỗ ngồi']);
-    await expect(page.locator('.find .btns a')).toHaveText([/Chỉ đường Google Maps/, /Gọi.quán:.0900.000.000/, /Nhắn Zalo/, /Facebook/]);
-    await expect(page.locator('a.map')).toHaveAttribute('href', 'https://maps.app.goo.gl/thu123');
-  });
+test('very wide screens: the whole page grows with the window', async ({ page }, testInfo) => {
+  test.skip(isPhone(testInfo), 'wide screens');
+  const seen = [];
+  for (const width of [1440, 1920, 2560, 3840]) {
+    await page.setViewportSize({ width, height: 1080 });
+    await page.goto('index.html');
+    seen.push(await page.evaluate(() => ({ root: parseFloat(getComputedStyle(document.documentElement).fontSize), share: document.querySelector('.oola').getBoundingClientRect().width / innerWidth })));
+  }
+  expect(seen[0].root).toBe(16);
+  for (let i = 1; i < seen.length; i++) expect(seen[i].root).toBeGreaterThan(seen[i - 1].root + 2);
+  for (const s of seen) expect(s.share).toBeGreaterThan(0.58);
+});
+
+// A phone number in a line of text is a link in a sentence (WCAG 2.5.8 leaves those out); everything else is measured.
+test('tap targets on a phone: every link and button is at least 44 by 44 px', async ({ page }, testInfo) => {
+  test.skip(!isPhone(testInfo), 'phone project only');
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const base of [REAL, FILLED, EMPTY]) {
+      for (const p of [...PAGES.map((x) => x.file), 'nope.html']) {
+        await page.goto(base + p);
+        const small = await page.evaluate(() =>
+          [...document.querySelectorAll('a[href], button')]
+            .filter((e) => !e.closest('.phap-ly, .skip') && !e.matches('.skip'))
+            .map((e) => ({ text: (e.innerText || e.getAttribute('aria-label') || e.className).trim().slice(0, 30), w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height }))
+            .filter((x) => x.w > 0 && (x.w < 44 || x.h < 43.9)),
+        );
+        expect(small, `${base}${p} at ${width}`).toEqual([]);
+      }
+    }
+  }
+});
+
+test('the bar at the bottom of a phone sticks, covers nothing at the end, and stays out of the way sideways', async ({ page }, testInfo) => {
+  test.skip(!isPhone(testInfo), 'phone project only');
+  await page.goto('thuc-don.html');
+  const bar = page.locator('.day');
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  const [f, b] = await Promise.all([page.locator('.chantrang').boundingBox(), bar.boundingBox()]);
+  expect(f.y + f.height).toBeLessThanOrEqual(b.y + 1);
+  await page.setViewportSize({ width: 844, height: 390 });
+  expect(await bar.evaluate((e) => getComputedStyle(e).position)).toBe('static');
 });

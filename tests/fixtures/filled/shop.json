@@ -1,8 +1,9 @@
 {
   "_test_only": "TEST FIXTURE ONLY. Every fact here is invented for the tests; none of it is about the real shop.",
-  "intro": { "vi": "Câu giới thiệu thử của quán.", "en": "A test introduction of the shop." },
-  "address": { "vi": "Số 1 Đường Thử, Khu đô thị Ecopark, Hưng Yên", "en": "1 Test Street, Ecopark, Hung Yen" },
-  "addressParts": { "streetAddress": "Số 1 Đường Thử, Khu đô thị Ecopark", "addressRegion": "Hưng Yên" },
+  "area": { "vi": "Khu Thử", "en": "Test Park" },
+  "line": { "vi": "Câu mô tả thử", "en": "A test line" },
+  "address": { "vi": "Số 1 Đường Thử, Khu Thử", "en": "1 Test Street, Test Park" },
+  "addressParts": { "streetAddress": "Số 1 Đường Thử", "addressLocality": "Khu Thử" },
   "mapsLink": "https://maps.app.goo.gl/thu123",
   "phone": "0900 000 000",
   "zalo": "https://zalo.me/0900000000",
@@ -12,9 +13,8 @@
     { "days": [1, 2, 3, 4, 5], "vi": "Thứ Hai – Thứ Sáu", "en": "Mon – Fri", "open": "08:00", "close": "22:00" },
     { "days": [6, 0], "vi": "Thứ Bảy – Chủ Nhật", "en": "Sat – Sun", "open": "07:30", "close": "22:30" }
   ],
-  "holidays": { "vi": "Nghỉ mùng 1 Tết", "en": "Closed on Tết day one" },
-  "parking": { "vi": "Gửi xe máy trước cửa", "en": "Motorbikes park at the door" },
+  "holidays": { "vi": "mùng 1 Tết", "en": "Tết day one" },
+  "parking": { "vi": "Gửi xe máy trước cửa thử", "en": "Test motorbike parking at the door" },
   "seating": { "vi": "Mười hai chỗ ngồi thử", "en": "Twelve test seats" },
-  "story": { "vi": "Câu chuyện thử của quán.\n\nĐoạn thứ hai thử.", "en": "A test story of the shop.\n\nA second test paragraph." },
-  "brewedDaily": true
+  "tray": true
 }
