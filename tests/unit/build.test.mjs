@@ -45,7 +45,7 @@ describe('the committed data: the real site', () => {
   });
   test('builds the four pages, the 404 and the two moved addresses, and passes the link check', () => {
     assert.equal(r.ok, true, r.out);
-    assert.match(r.out, /Built 7 pages for https:\/\/qa-io-vn\.github\.io\/oola-web\//);
+    assert.match(r.out, /Built 7 pages for https:\/\/oola\.io\.vn\//);
     assert.deepEqual(htmlFiles(r.dist), ['404.html', 'en/find-us.html', 'en/index.html', 'en/menu.html', 'index.html', 'thuc-don.html', 'tim-quan.html']);
     assert.match(links(r.dist), /Link check OK/);
   });
@@ -194,4 +194,10 @@ describe('the base path', () => {
     assert.equal((map.match(/<loc>/g) || []).length, 4, 'the moved addresses and the 404 are not in the sitemap');
     for (const f of htmlFiles(r.dist)) assert.doesNotMatch(page(r.dist, f).replace(/<base [^>]*>/, ''), /\s(href|src)="\//, f);
   });
+});
+
+test('the domain: the shop\'s own address everywhere, and the picture its Google Maps profile links to stays at /menu.jpg', () => {
+  assert.equal(readJson('data/site.json').url, 'https://oola.io.vn/');
+  const jpg = readFileSync(path.join(root, 'src', 'static', 'menu.jpg'));
+  assert.equal(jpg.subarray(0, 3).toString('hex'), 'ffd8ff');
 });

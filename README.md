@@ -2,7 +2,7 @@
 
 Website tĩnh của **Oola Ecopark**, trà ô long đậm vị. Giao diện làm theo sổ thương hiệu của quán: nền kem, nâu đồng `#9A4E1E` và nâu than theo biển hiệu và nội thất của quán, logo chữ Oola có hai chiếc lá.
 
-Đang chạy ở qa-io-vn.github.io/oola-web. Muốn đăng bản mới phải có chủ quán đồng ý trước.
+Đang chạy ở https://oola.io.vn/. Muốn đăng bản mới phải có chủ quán đồng ý trước.
 
 | Tiếng Việt | English | Nội dung |
 |---|---|---|
@@ -59,7 +59,7 @@ Phông chữ Philosopher và Lexend, giấy phép SIL OFL 1.1, nằm trong `src/
 
 ```sh
 pnpm install
-pnpm preview     # dựng rồi mở ở http://localhost:4173/oola-web/
+pnpm preview     # dựng rồi mở ở http://localhost:4173/
 pnpm test        # dựng, quét khóa bí mật, liên kết, HTML, unit test, Playwright
 pnpm draw        # vẽ lại src/art/
 pnpm icons       # vẽ lại biểu tượng và ảnh chia sẻ từ src/logo/ và src/art/
@@ -72,3 +72,5 @@ Cài trình duyệt cho Playwright một lần: `pnpm exec playwright install ch
 `pnpm test` kiểm: thực đơn chép hai lần và so nhau; từng thông tin lúc có và lúc không; 19 cỡ màn hình từ 320 đến 3840 px không tràn, không cắt chữ, không chồng chữ; chữ phóng 150% sạch ở mọi cỡ, phóng 200% không đẩy trang chạy ngang từ 360 px (điện thoại 320 px phóng 200% còn chật); nút cao 44 px, không bị hình nào che; WCAG 2.2 AA; bàn phím; tắt JavaScript; trang chủ dưới 400 kB; CSP chặt, không gọi ra ngoài, không cookie; không ngoặc vuông, không chữ mẫu, không điều chưa xác nhận.
 
 `.github/workflows/pages.yml` chỉ đăng khi bấm tay; `test.yml` chạy kiểm tra. Thư viện Playwright, axe và html-validate chỉ để kiểm tra, không nằm trong trang.
+
+`src/static/menu.jpg` là ảnh thực đơn cũ: Google Maps của quán đang dẫn tới `oola.io.vn/menu.jpg`, nên phải giữ địa chỉ này cho tới khi đổi liên kết trên Google.

@@ -90,7 +90,8 @@ for (const l of locs) await check(l, path.join(dist, 'sitemap.xml'), 'sitemap lo
 if (locs.length !== indexable) problems.push(`sitemap lists ${locs.length} urls but there are ${indexable} indexable pages`);
 if (!(await readFile(path.join(dist, 'robots.txt'), 'utf8')).includes(`Sitemap: ${siteUrl}sitemap.xml`)) problems.push('robots.txt does not point at the sitemap');
 
-const wellKnown = new Set(['sitemap.xml', 'robots.txt', '.nojekyll', '404.html', 'CNAME']);
+// menu.jpg: the shop's Google Maps profile links to this address, so it must keep working
+const wellKnown = new Set(['menu.jpg', 'sitemap.xml', 'robots.txt', '.nojekyll', '404.html', 'CNAME']);
 for (const f of files) {
   if (wellKnown.has(f) || !path.extname(f) || f.endsWith('.html') || /^assets\/fonts\/OFL-\w+\.txt$/.test(f)) continue; // the licence travels with its font
   if (!referenced.has(f)) problems.push(`orphan file never referenced: ${f}`);
