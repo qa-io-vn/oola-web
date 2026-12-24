@@ -124,6 +124,13 @@ test.describe('404', () => {
   }
 });
 
+test('the foot stands at the bottom of the window even under a short page', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1600 });
+  await page.goto('khong-co-trang.html');
+  const b = await page.locator('.chantrang').boundingBox();
+  expect(Math.round(b.y + b.height)).toBe(1600);
+});
+
 test('links: every internal reference of every page answers 200; outside links are https and open safely', async ({ page, request }, testInfo) => {
   test.skip(isPhone(testInfo), 'runs once');
   const seen = new Set();
