@@ -48,7 +48,7 @@ function hero(d, lang) {
   return `<section class="dautien nen-sua" aria-labelledby="reo"><div class="hop">
   <div class="loi"><h1 class="reo" id="reo">${TAGLINE[lang].join('<br>')}</h1></div>
   ${lines.length || buttons.length ? `<div class="moi">${lines.length ? `<p class="than">${lines.join('<br>')}</p>` : ''}${buttons.length ? `<p class="nuts">${buttons.join('')}</p>` : ''}</div>` : ''}
-  <div class="oola"${data ? ` data-rings data-labels="${esc(t.ringButton.join('|'))}"` : ''}>${start.map((it, i) => art(lang, `ruot-${it.core}`, 100, 100, { cls: `ruot r${i + 1}`, lazy: false })).join('')}${art(lang, 'vong-oola', 718, 320, { cls: 'net', alt: t.ringsAlt, lazy: false })}</div>
+  <div class="oola"${data ? ` data-rings data-labels="${esc(t.ringButton.join('|'))}"` : ''}>${start.map((it, i) => art(lang, `ruot-${it.core}`, 100, 100, { cls: `ruot r${i + 1}`, lazy: false })).join('')}${art(lang, 'ten-oola', 1134, 412, { cls: 'net', alt: t.ringsAlt, lazy: false })}</div>
   ${data ? `<p class="nho homnay" data-ring-text aria-live="polite">${t.ringHint}</p>${data}` : ''}
 </div></section>`;
 }
@@ -64,10 +64,10 @@ function shelf(d, lang) {
 </div></section>`;
 }
 
-/** The new dishes: big white rings on the raspberry ground. */
+/** The new dishes: big white rings on the copper ground. */
 function fresh(d, lang) {
   const t = S[lang];
-  return `<section class="moira nen-hong" id="mon-moi" aria-labelledby="moi-t"><div class="hop"><h2 class="nhom" id="moi-t">${t.freshTitle}</h2>
+  return `<section class="moira nen-dong" id="mon-moi" aria-labelledby="moi-t"><div class="hop"><h2 class="nhom" id="moi-t">${t.freshTitle}</h2>
   <ul class="ba">${newDishes(d.menu).map((it) => {
     const n = names(it, lang, { tag: 'h3' });
     return `<li>${ring(lang, it.core)}<div>${newMark(lang)}${n.main}${n.second}${tx(it.desc, lang, 'p', 'nho')}${formatPrice(it.price) ? `<b class="gia">${formatPrice(it.price)}</b>` : ''}</div></li>`;
@@ -80,7 +80,7 @@ function sweet(d, lang) {
   const t = S[lang];
   const levels = d.menu.options.sugar;
   const mid = levels[Math.floor(levels.length / 2)];
-  return `<section class="ngot nen-hong" aria-labelledby="ngot-t"><div class="hop"><h2 class="nhom" id="ngot-t">${t.sweetTitle}</h2>
+  return `<section class="ngot nen-dong" aria-labelledby="ngot-t"><div class="hop"><h2 class="nhom" id="ngot-t">${t.sweetTitle}</h2>
   <ul class="nam">${levels.map((x) => `<li><span class="tron">${x === mid && levels.length > 2 ? art(lang, 'ruot-tran-chau', 100, 100, { alt: String(x) }) : x}</span>${t.sweetWords[x] ? `<p>${t.sweetWords[x]}</p>` : ''}</li>`).join('')}</ul>
 </div></section>`;
 }

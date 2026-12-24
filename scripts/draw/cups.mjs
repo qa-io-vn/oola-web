@@ -1,7 +1,7 @@
 // The cups, seen from the front with the eye a little above the rim (so the ring of the lid shows). Unit: millimetre;
 // the bottom of the cup is y = 0, its middle x = 0. The cup, the lid and the straw are the brand book's; what is in
 // the cup follows the ingredients of the shop's menu.
-import { circle, oval, path, box, clip, g, put, poly, pearl, cube, dice, straw, pinkStraw, f } from './lib.mjs';
+import { circle, oval, path, box, clip, g, put, poly, pearl, cube, dice, straw, copperStraw, f } from './lib.mjs';
 import { jasmine, lotus, lychee, lycheePeeled, riceGrain, barley, puff, palmSeed, pineapple, pineappleBit } from './cores.mjs';
 
 const K = 0.15; // how flat a circle looks from the side
@@ -30,9 +30,9 @@ const waves = (y, n, h) => {
 const lid = (inside, light) => {
   const i = 28;
   return (
-    path(`M-48 ${H}V${H + 2.6}A48 7.2 0 0 0 48 ${H + 2.6}V${H}Z`, 'hongDam') + oval(0, H, 48, 7.2, 'hong') + oval(0, H, i, i * K, inside) +
+    path(`M-48 ${H}V${H + 2.6}A48 7.2 0 0 0 48 ${H + 2.6}V${H}Z`, 'dongDam') + oval(0, H, 48, 7.2, 'dong') + oval(0, H, i, i * K, inside) +
     clip(`<ellipse cx="0" cy="${H}" rx="${i}" ry="${f(i * K)}"/>`, oval(0, H + 2.4, i, i * K, light)) +
-    path(`M-43.6 ${f(H - 0.6)}A44 6.6 0 0 1 -20 ${f(H - 5.6)}L-18.6 ${f(H - 4.5)}A41 6.2 0 0 0 -40.6 ${f(H + 0.1)}Z`, 'hongSang')
+    path(`M-43.6 ${f(H - 0.6)}A44 6.6 0 0 1 -20 ${f(H - 5.6)}L-18.6 ${f(H - 4.5)}A41 6.2 0 0 0 -40.6 ${f(H + 0.1)}Z`, 'dongSang')
   );
 };
 /** Rows of round things lying on the bottom. */
@@ -80,12 +80,12 @@ export function cup(key) {
   const top = H + 12; // the surface of the drink
   const w = half(top) - 2.2;
   let drink = box(-60, H - 9, 120, S.H + 12, 0, 'ly') + box(-60, top, 120, S.H, 0, k) + oval(0, top, w, w * K, k);
-  if (showStraw) drink += straw(-6.6, -4, -1, H, 11, 'hong', 0.3);
+  if (showStraw) drink += straw(-6.6, -4, -1, H, 11, 'dong', 0.3);
   drink += inside();
   drink += clip(`M-60 ${top - 20}H60V${top}H${f(w)}A${f(w)} ${f(w * K)} 0 0 1 ${f(-w)} ${top}H-60Z`, box(-60, top - 20, 120, 20, 0, 'ly')) + oval(0, top, w, w * K, inLid === 'kem' ? 'kem' : light);
   // the wall: one darker side at the right, one streak of light at the left, shaped like the straw
   const shade = path(poly([[half(H) * 0.74, H], [60, H], [60, 10], [half(0) * 0.66, 10]]), 'nau', 0.1);
   const a = half(H + 26) * 0.78;
   const b = half(-20) * 0.78;
-  return path(body(H, bottom), 'lyDam') + clip(body(H + 1, bottom - 0.4, 2.2), drink) + clip(body(H, bottom), shade) + straw(-b, -20, -a, H + 24, 4.6, 'trang', 0.5) + lid(inLid, inLidLight) + pinkStraw(0, H + 0.8, 8.5, H - 62, 12);
+  return path(body(H, bottom), 'lyDam') + clip(body(H + 1, bottom - 0.4, 2.2), drink) + clip(body(H, bottom), shade) + straw(-b, -20, -a, H + 24, 4.6, 'trang', 0.5) + lid(inLid, inLidLight) + copperStraw(0, H + 0.8, 8.5, H - 62, 12);
 }

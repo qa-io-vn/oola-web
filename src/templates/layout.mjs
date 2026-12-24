@@ -139,7 +139,7 @@ function bar(d, page, lang) {
   const k = d.known;
   const phone = phoneDigits(d.shop.phone);
   const item = (url, name, label, cur = '') => `<li><a href="${url}"${cur}>${icon(name)}${label}</a></li>`;
-  const third = phone ? item(`tel:${phone}`, 'phone', t.call) : k.fresh ? item(`${page.key === 'home' ? '' : href('home', lang)}#mon-moi`, 'straws', t.fresh) : '';
+  const third = phone ? item(`tel:${phone}`, 'phone', nbsp(t.call)) : k.fresh ? item(`${page.key === 'home' ? '' : href('home', lang)}#mon-moi`, 'straws', t.fresh) : '';
   return `<nav class="day" aria-label="${t.barLabel}"><ul>${item(href('home', lang), 'home', t.home, here(page, 'home'))}${item(href('menu', lang), 'cup', t.menu, here(page, 'menu'))}${third}</ul></nav>`;
 }
 
@@ -183,7 +183,7 @@ export function headOf(d, page) {
 
 /** The fonts of the first screen, asked for early: the Vietnamese letters too where the first screen uses them. */
 const preload = (lang) =>
-  ['Unbounded-latin', 'Lexend-latin', ...(lang === 'vi' ? ['Unbounded-vietnamese', 'Lexend-vietnamese'] : [])].map((f) => `<link rel="preload" href="${asset(lang, `fonts/${f}.woff2`)}" as="font" type="font/woff2" crossorigin="anonymous">`).join('\n');
+  ['Philosopher-latin', 'Lexend-latin', ...(lang === 'vi' ? ['Philosopher-vietnamese', 'Lexend-vietnamese'] : [])].map((f) => `<link rel="preload" href="${asset(lang, `fonts/${f}.woff2`)}" as="font" type="font/woff2" crossorigin="anonymous">`).join('\n');
 
 /**
  * The whole document. page: { key, file, lang, notFound }.

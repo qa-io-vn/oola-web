@@ -37,9 +37,9 @@ test('words in the other language carry their lang', async ({ page }) => {
 
 test.describe('a device that asks for a dark theme', () => {
   test.use({ colorScheme: 'dark' });
-  test('gets the same pink page', async ({ page }) => {
+  test('gets the same cream page', async ({ page }) => {
     await page.goto('index.html');
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(255, 225, 232)');
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(247, 236, 221)');
   });
 });
 

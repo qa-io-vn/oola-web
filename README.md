@@ -1,8 +1,8 @@
 # Website Oola
 
-Website tĩnh của **Oola Ecopark**, trà ô long đậm vị. Giao diện làm theo sổ thương hiệu của quán: nền hồng sữa, hồng thanh long `#C0185C`, hai nắp ly, hai ống hút và một thẻ số ghép thành chữ “oola”.
+Website tĩnh của **Oola Ecopark**, trà ô long đậm vị. Giao diện làm theo sổ thương hiệu của quán: nền kem, nâu đồng `#9A4E1E` và nâu than theo biển hiệu và nội thất của quán, logo chữ Oola có hai chiếc lá.
 
-**Chưa đăng ở đâu cả.** Muốn đăng phải có chủ quán đồng ý trước.
+Đang chạy ở qa-io-vn.github.io/oola-web. Muốn đăng bản mới phải có chủ quán đồng ý trước.
 
 | Tiếng Việt | English | Nội dung |
 |---|---|---|
@@ -14,7 +14,7 @@ Website tĩnh của **Oola Ecopark**, trà ô long đậm vị. Giao diện làm
 
 **Logo chỉ nằm ở một chỗ: thư mục `src/logo/`** (`logo.svg` nền sáng, `logo-dem.svg` chân trang nền tối, `bieu-tuong.svg` hình vuông cho thẻ trình duyệt và điện thoại). Thay ba tệp, giữ nguyên tên, rồi chạy `pnpm icons` và `pnpm build`; hình dài hay vuông đều được, cỡ tự đọc từ tệp.
 
-Chữ oola lớn ở trang chủ và ảnh chia sẻ là tranh ghép từ vòng, ống hút và thẻ số (`src/art/vong-oola.svg`), không phải tệp logo.
+Chữ oola lớn ở trang chủ và ảnh chia sẻ là chữ của logo có thêm ruột ly trong hai chữ o (`src/art/ten-oola.svg`), vẽ bằng `scripts/draw/logo.mjs`.
 
 ## Sửa nội dung
 
@@ -53,7 +53,7 @@ Nhóm có `"addOn": true` là topping (giá viết `+10.000đ`). Ba ô còn tr�
 
 Ruột vòng, ly và chữ oola lớn do `scripts/draw/` vẽ, cùng nét với sổ thương hiệu. Món mới cần ruột mới: thêm vào `scripts/draw/cores.mjs`, chạy `pnpm draw`. Ruột chỉ vẽ thứ có trong ly; bài kiểm tra so từng ruột với tên và thành phần của món.
 
-Phông chữ Unbounded và Lexend, giấy phép SIL OFL 1.1, nằm trong `src/fonts/` kèm giấy phép. Trang không tải gì từ nơi khác.
+Phông chữ Philosopher và Lexend, giấy phép SIL OFL 1.1, nằm trong `src/fonts/` kèm giấy phép. Trang không tải gì từ nơi khác.
 
 ## Lệnh
 

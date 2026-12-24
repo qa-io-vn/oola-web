@@ -54,7 +54,7 @@ describe('equivalence partitions: every kind of secret is found, ordinary text i
     'https://example.test/a:b@c',
     'someone@example.test',
     `integrity: sha512-${rep('Qm9', 28)}==`,
-    '<path d="M46 36L58 2" stroke="#2A1520" stroke-width="9"/>',
+    '<path d="M46 36L58 2" stroke="#2B2724" stroke-width="9"/>',
     'permissions: { contents: read, pages: write, id-token: write }',
   ];
   for (const text of ordinary) {

@@ -57,20 +57,23 @@ describe('the committed data: the real site', () => {
       for (const re of FORBIDDEN) assert.doesNotMatch(html, re, `${f} matches ${re}`);
     }
   });
-  test('nothing that nobody confirmed: sugar, ice, sizes, today, the number 24, tax, hours, phone, map, terms, tray', () => {
+  test('nothing that nobody confirmed: sugar, ice, sizes, today, the number 24, tax, terms, tray', () => {
     for (const f of htmlFiles(r.dist)) {
       for (const re of UNCONFIRMED) assert.doesNotMatch(words(page(r.dist, f)), re, `${f} matches ${re}`);
-      assert.doesNotMatch(page(r.dist, f), /href="tel:|zalo\.me|facebook\.com|google\.[a-z.]+\/maps|maps\.app|data-hours-status|id="hai-ly"|class="chan phap-ly"/, f);
+      assert.doesNotMatch(page(r.dist, f), /zalo\.me|facebook\.com|id="hai-ly"/, f);
     }
   });
-  test('home: the shout, the shop’s own line, the shelf, the new dishes, the toppings, the area', () => {
+  test('home: the shout, the shop’s own line, the shelf, the new dishes, the toppings, the place', () => {
     const home = page(r.dist, 'index.html');
     assert.match(home, /<h1 class="reo" id="reo">Một ngụm,<br>ô la!<\/h1>/);
     assert.match(home, /<p class="than">Trà ô long đậm vị\.<br>Trà sữa, trà trái cây, matcha\.<\/p>/);
     assert.deepEqual([...home.matchAll(/<h3 class="ten">([^<]+)<\/h3>/g)].map((m) => m[1]), ['Gạo Rang Hổ Phách', 'Ô Long Lúa Mạch', 'Cold Brew Dứa']);
     assert.equal((home.match(/href="thuc-don\.html#mon-/g) || []).length, 5);
     assert.match(home, /Topping nào cũng 10\.000đ\./);
-    assert.match(home, /Quán ở Ecopark\./);
+    assert.match(home, /S02 Thuỷ Tiên 1, Khu đô thị Ecopark, Phụng Công, Hưng Yên/);
+    assert.match(home, /Mở cửa 07:00 – 23:00/);
+    assert.match(home, /href="tel:\+84977287042"/);
+    assert.match(home, /href="https:\/\/maps\.app\.goo\.gl\/HxNujAkt5Nd2BVvV8"/);
     assert.match(page(r.dist, 'en/index.html'), /<h1 class="reo" id="reo">One sip,<br>oh la!<\/h1>/);
   });
   test('menu: all 53 dishes with their price in both languages, a ring with a core beside each', () => {
@@ -87,7 +90,7 @@ describe('the committed data: the real site', () => {
   });
   test('only the drawings that a page uses are published; the fonts travel with their licence', () => {
     assert.equal(existsSync(path.join(r.dist, 'assets/art/khay-quai.svg')), false);
-    for (const f of ['Lexend', 'Unbounded']) assert.match(page(r.dist, `assets/fonts/OFL-${f}.txt`), /SIL OPEN FONT LICENSE/i);
+    for (const f of ['Lexend', 'Philosopher']) assert.match(page(r.dist, `assets/fonts/OFL-${f}.txt`), /SIL OPEN FONT LICENSE/i);
   });
   test('the logo has one source: src/logo/ gives the header, the footer and the tab icon', () => {
     for (const [a, b] of [['logo.svg', 'assets/logo/logo.svg'], ['logo-dem.svg', 'assets/logo/logo-dem.svg'], ['bieu-tuong.svg', 'favicon.svg']]) assert.equal(page(r.dist, b), readFileSync(path.join(root, 'src/logo', a), 'utf8'));

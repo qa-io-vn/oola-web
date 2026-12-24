@@ -91,11 +91,14 @@ describe('the menu is the shop’s own, dish by dish', () => {
     for (const i of items) assert.equal('priceLarge' in i, false, i.vi);
     assert.deepEqual([MENU.sizes, MENU.note, MENU.options], [null, null, { sugar: [], ice: [] }]);
   });
-  test('about the shop: only the area and its own description; every other fact is still null', () => {
+  test('about the shop: what its own Google business profile says (2026-12-24); every other fact is still null', () => {
     const s = json('data/shop.json');
     assert.equal(s.area, 'Ecopark');
     assert.deepEqual(s.line, { vi: 'Trà ô long đậm vị', en: 'Bold oolong tea' });
-    for (const k of SHOP_KEYS.filter((x) => !['area', 'line'].includes(x))) assert.ok(k === 'hours' ? s[k].length === 0 : s[k] === null, k);
+    for (const k of SHOP_KEYS.filter((x) => !['area', 'line', 'address', 'addressParts', 'mapsLink', 'phone', 'hours'].includes(x))) assert.equal(s[k], null, k);
+    assert.equal(s.address.vi, 'S02 Thuỷ Tiên 1, Khu đô thị Ecopark, Phụng Công, Hưng Yên');
+    assert.equal(s.phone, '0977 287 042');
+    assert.deepEqual(s.hours.map((h) => [h.days.length, h.open, h.close]), [[7, '07:00', '23:00']]);
   });
 });
 
@@ -120,7 +123,7 @@ describe('the drawings', () => {
   test('every drawn core belongs to a dish of the menu', () => assert.deepEqual(Object.keys(CORES).filter((k) => !items.some((i) => i.core === k)), []));
   test('src/art holds exactly what the drawing script draws, plus the glass mark and the tray', () => {
     const have = readdirSync(path.join(root, 'src/art')).sort();
-    const want = [...Object.keys(CORES).map((k) => `ruot-${k}.svg`), ...Object.keys(CUPS).map((k) => `ly-${k}.svg`), 'vong-oola.svg', 'vet-ly-dem.svg', 'khay-quai.svg'].sort();
+    const want = [...Object.keys(CORES).map((k) => `ruot-${k}.svg`), ...Object.keys(CUPS).map((k) => `ly-${k}.svg`), 'ten-oola.svg', 'vet-ly-dem.svg', 'khay-quai.svg'].sort();
     assert.deepEqual(have, want);
     const dir = mkdtempSync(path.join(tmpdir(), 'oola-draw-'));
     execFileSync(process.execPath, ['scripts/draw/draw.mjs', dir], { cwd: root, stdio: 'pipe' });

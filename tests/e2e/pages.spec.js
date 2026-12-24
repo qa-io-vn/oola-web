@@ -22,9 +22,9 @@ for (const [name, base] of Object.entries(BUILDS)) {
 test('both fonts of the brand book are the ones on the page', async ({ page }) => {
   await page.goto('index.html');
   await settled(page);
-  expect(await page.evaluate(() => [document.fonts.check('800 38px Unbounded', 'Một ngụm, ô la!'), document.fonts.check('600 17px Lexend', 'Ô Long Nhài Sữa 40.000đ')])).toEqual([true, true]);
+  expect(await page.evaluate(() => [document.fonts.check('800 38px Philosopher', 'Một ngụm, ô la!'), document.fonts.check('600 17px Lexend', 'Ô Long Nhài Sữa 40.000đ')])).toEqual([true, true]);
   const used = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')));
-  for (const f of ['Unbounded', 'Lexend']) expect(used.filter((u) => u === f)).toHaveLength(2);
+  for (const f of ['Philosopher', 'Lexend']) expect(used.filter((u) => u === f)).toHaveLength(2);
 });
 
 test.describe('a first visit on a phone is light', () => {
@@ -49,7 +49,7 @@ test.describe('a first visit on a phone is light', () => {
     await page.waitForLoadState('load');
     expect(seen.filter((u) => u.includes('ruot-mang-cau'))).toHaveLength(1);
     const eager = await page.locator('img:not([loading="lazy"])').evaluateAll((e) => e.map((i) => i.getAttribute('src').split('/').pop()));
-    expect(eager.sort()).toEqual(['logo-dem.svg', 'logo.svg', 'ruot-mang-cau.svg', 'ruot-tran-chau.svg', 'vong-oola.svg']);
+    expect(eager.sort()).toEqual(['logo-dem.svg', 'logo.svg', 'ruot-mang-cau.svg', 'ruot-tran-chau.svg', 'ten-oola.svg']);
   });
   test('nothing on the page jumps while it loads (layout shift under 0.1)', async ({ browser }, testInfo) => {
     const page = await browser.newPage({ viewport: isPhone(testInfo) ? { width: 390, height: 844 } : { width: 1440, height: 900 } });

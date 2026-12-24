@@ -65,8 +65,8 @@ describe('links: https only, and only the expected host', () => {
     assert.equal(siteUrlFrom({ url: 'https://a.vn/' }, { SITE_URL: 'https://b.vn/x/' }), 'https://b.vn/x/');
   });
   test('site needs a name and a #rrggbb colour', () => {
-    ok(validateSite, { name: 'Oola', themeColor: '#FFE1E8' });
-    bad(validateSite, { name: '', themeColor: '#FFE1E8' }, /name/);
+    ok(validateSite, { name: 'Oola', themeColor: '#F7ECDD' });
+    bad(validateSite, { name: '', themeColor: '#F7ECDD' }, /name/);
     bad(validateSite, { name: 'Oola', themeColor: 'pink' }, /themeColor/);
   });
 });

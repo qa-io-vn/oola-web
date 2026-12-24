@@ -40,7 +40,7 @@ test.describe('static checks on the built output', () => {
         expect(html, f).not.toMatch(/<(iframe|object|embed|form|input|textarea|select)\b/i);
         // only these outside names appear: the vocabularies of the markup and, in the filled build, the shop's own links
         const hosts = new Set([...html.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((x) => x[1].toLowerCase()));
-        const allowed = [new URL(SITE_URL).hostname, 'schema.org', 'www.w3.org', ...(out === 'dist-filled' ? ['maps.app.goo.gl', 'zalo.me', 'www.facebook.com'] : [])];
+        const allowed = [new URL(SITE_URL).hostname, 'schema.org', 'www.w3.org', ...(out === 'dist-empty' ? [] : ['maps.app.goo.gl']), ...(out === 'dist-filled' ? ['zalo.me', 'www.facebook.com'] : [])];
         for (const h of hosts) expect(allowed, `${f}: ${h}`).toContain(h);
       }
     });
@@ -65,7 +65,7 @@ test.describe('static checks on the built output', () => {
     const css = await readFile(path.join(root, 'src', 'css', 'main.css'), 'utf8');
     for (const [, u] of css.matchAll(/url\("([^"]+)"\)/g)) expect(u).toMatch(/^fonts\/[A-Za-z]+-(latin|vietnamese)\.woff2$/);
     const fonts = (await listed(path.join(root, 'dist', 'assets', 'fonts'))).sort();
-    expect(fonts).toEqual(['Lexend-latin.woff2', 'Lexend-vietnamese.woff2', 'OFL-Lexend.txt', 'OFL-Unbounded.txt', 'Unbounded-latin.woff2', 'Unbounded-vietnamese.woff2']);
+    expect(fonts).toEqual(['Lexend-latin.woff2', 'Lexend-vietnamese.woff2', 'OFL-Lexend.txt', 'OFL-Philosopher.txt', 'Philosopher-latin.woff2', 'Philosopher-vietnamese.woff2']);
   });
 
   test('no secrets, keys or tokens in tracked files or in the output', async () => {
@@ -82,8 +82,8 @@ test.describe('static checks on the built output', () => {
     expect(found).toEqual([]);
   });
 
-  test('the committed data holds no phone, e-mail or link: nothing private, nothing unconfirmed', async () => {
-    for (const f of ['data/shop.json', 'data/menu.json']) expect(await readFile(path.join(root, f), 'utf8'), f).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+|\b0\d{9}\b|\+84|https?:\/\//);
+  test('the committed data holds only the shop’s public number and map link, as on its Google business profile; no e-mail, no other number or link', async () => {
+    for (const f of ['data/shop.json', 'data/menu.json']) expect((await readFile(path.join(root, f), 'utf8')).replace('"0977 287 042"', '').replace('"https://maps.app.goo.gl/HxNujAkt5Nd2BVvV8"', ''), f).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+|\b0\d{2,3}[ .]?\d{3}[ .]?\d{3,4}\b|\+84|https?:\/\//);
   });
 });
 

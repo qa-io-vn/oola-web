@@ -21,8 +21,6 @@ export const UNCONFIRMED = [
   /hôm nay|\btoday\b/iu,
   /(^|\s)24(\s|$)/,
   /thuế|\btax\b/iu,
-  /giờ mở cửa|mở cửa|opening hours|đang mở|open now/iu,
-  /chỉ đường|directions|gọi quán|call us/iu,
   /điều khoản|\bterms\b|giữ dữ liệu/iu,
   /\bkhay\b|\btray\b/iu,
   /giao hàng|giao tận|delivery|miễn phí|giảm giá|khuyến mãi/iu,

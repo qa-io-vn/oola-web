@@ -28,17 +28,15 @@ test('from any page to the menu, the new drinks, the toppings and the place', as
   }
 });
 
-test('the bar of a phone: home, menu, new drinks, with the current page marked', async ({ page }, testInfo) => {
+test('the bar of a phone: home, menu, the call, with the current page marked', async ({ page }, testInfo) => {
   test.skip(!isPhone(testInfo), 'phone only');
   await page.goto('index.html');
-  await expect(page.locator('.day a')).toHaveText(['Trang chủ', 'Thực đơn', 'Món mới']);
+  await expect(page.locator('.day a')).toHaveText(['Trang chủ', 'Thực đơn', 'Gọi quán']);
   await expect(page.locator('.day [aria-current="page"]')).toHaveText('Trang chủ');
   await page.locator('.day a', { hasText: 'Thực đơn' }).click();
   await expect(page).toHaveURL(atPage('thuc-don.html'));
   await expect(page.locator('.day [aria-current="page"]')).toHaveText('Thực đơn');
-  await page.locator('.day a', { hasText: 'Món mới' }).click();
-  await expect(page).toHaveURL(atPage('index.html', '#mon-moi'));
-  await expect(page.locator('#moi-t')).toBeInViewport();
+  await expect(page.locator('.day a').last()).toHaveAttribute('href', 'tel:+84977287042');
 });
 
 test('a cup on the shelf leads to that dish on the menu', async ({ page }) => {

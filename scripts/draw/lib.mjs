@@ -2,8 +2,8 @@
 // three shades (plain, light, dark), no outline, no face. Used by cores.mjs, cups.mjs and draw.mjs.
 export const P = {
   // the brand
-  hong: '#C0185C', hongDam: '#930F46', hongSang: '#DC4C86', sua: '#FFE1E8', trang: '#FFFFFF', nau: '#2A1520',
-  ly: '#FBEEF2', lyDam: '#EDCCD7',
+  dong: '#9A4E1E', dongDam: '#75380F', dongSang: '#C27A45', sua: '#F7ECDD', trang: '#FFFFFF', nau: '#2B2724',
+  ly: '#FBF5EC', lyDam: '#E4D3BD',
   // pearls
   tran: '#34161F', tranSang: '#5C2F3A', gao: '#C98B45', gaoSang: '#E3B06B', ngoc: '#E3CFCB', ngocSang: '#FFFFFF',
   // milk teas: brown (ts), oolong (ol), black (ht), roasted (rn), amber (hp)
@@ -100,16 +100,16 @@ export const strawD = (x1, y1, x2, y2, w, r = w * 0.17, cut = 0.55) => {
   const q = (s, t, rr) => [x1 + u[0] * s + v[0] * t, y1 + u[1] * s + v[1] * t, rr];
   return poly([q(0, -h, r), q(L - w * cut, -h, r), q(L, h, r * 0.8), q(0, h, r)]);
 };
-export const straw = (x1, y1, x2, y2, w, k = 'hong', op) => path(strawD(x1, y1, x2, y2, w), k, op);
-/** The pink straw with its streak of light. */
-export const pinkStraw = (x1, y1, x2, y2, w) => {
+export const straw = (x1, y1, x2, y2, w, k = 'dong', op) => path(strawD(x1, y1, x2, y2, w), k, op);
+/** The copper straw with its streak of light. */
+export const copperStraw = (x1, y1, x2, y2, w) => {
   const L = Math.hypot(x2 - x1, y2 - y1);
   const u = [(x2 - x1) / L, (y2 - y1) / L];
   const v = [-u[1], u[0]];
   const p = (s, t) => [x1 + u[0] * s + v[0] * t, y1 + u[1] * s + v[1] * t];
   const a = p(w * 0.3, -w * 0.2);
   const b = p(L - w * 0.75, -w * 0.2);
-  return straw(x1, y1, x2, y2, w) + straw(a[0], a[1], b[0], b[1], w * 0.2, 'hongSang');
+  return straw(x1, y1, x2, y2, w) + straw(a[0], a[1], b[0], b[1], w * 0.2, 'dongSang');
 };
 
 /** A pearl: dark (oolong), golden (roasted rice) or white. */

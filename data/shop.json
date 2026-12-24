@@ -1,14 +1,40 @@
 {
   "area": "Ecopark",
-  "line": { "vi": "Trà ô long đậm vị", "en": "Bold oolong tea" },
-  "address": null,
-  "addressParts": null,
-  "mapsLink": null,
-  "phone": null,
+  "line": {
+    "vi": "Trà ô long đậm vị",
+    "en": "Bold oolong tea"
+  },
+  "address": {
+    "vi": "S02 Thuỷ Tiên 1, Khu đô thị Ecopark, Phụng Công, Hưng Yên",
+    "en": "S02 Thuỷ Tiên 1, Ecopark, Phụng Công, Hưng Yên"
+  },
+  "addressParts": {
+    "streetAddress": "S02 Thuỷ Tiên 1, Khu đô thị Ecopark",
+    "addressLocality": "Phụng Công",
+    "addressRegion": "Hưng Yên"
+  },
+  "mapsLink": "https://maps.app.goo.gl/HxNujAkt5Nd2BVvV8",
+  "phone": "0977 287 042",
   "zalo": null,
   "facebook": null,
   "legalName": null,
-  "hours": [],
+  "hours": [
+    {
+      "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "vi": "Mỗi ngày",
+      "en": "Every day",
+      "open": "07:00",
+      "close": "23:00"
+    }
+  ],
   "holidays": null,
   "parking": null,
   "seating": null,

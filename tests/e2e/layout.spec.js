@@ -101,17 +101,18 @@ test.describe('the numbers of the mock-ups', () => {
     const phone = isPhone(testInfo);
     await page.goto('index.html');
     await settled(page);
-    expect(await style(page, 'h1', 'fontSize')).toBe(phone ? '38px' : '112px');
-    expect(await style(page, 'h1', 'fontFamily')).toMatch(/^Unbounded/);
-    expect(await style(page, 'h1', 'color')).toBe('rgb(192, 24, 92)');
-    expect(await style(page, 'h2', 'fontSize')).toBe(phone ? '21px' : '56px');
+    expect(await style(page, 'h1', 'fontSize')).toBe(phone ? '52px' : '112px');
+    expect(await style(page, 'h1', 'fontFamily')).toMatch(/^Philosopher/);
+    expect(await style(page, 'h1', 'color')).toBe('rgb(154, 78, 30)');
+    expect(await style(page, 'h2', 'fontSize')).toBe(phone ? '28px' : '56px');
     expect(await style(page, '.than', 'fontSize')).toBe(phone ? '16px' : '20px');
     expect(await style(page, '.than', 'fontFamily')).toMatch(/^Lexend/);
     const grounds = await page.evaluate(() => [...document.querySelectorAll('main > section')].map((s) => getComputedStyle(s).backgroundColor));
-    expect(grounds).toEqual(['rgb(255, 225, 232)', 'rgb(255, 255, 255)', 'rgb(192, 24, 92)', 'rgb(255, 225, 232)', 'rgb(42, 21, 32)']);
-    // the big name runs from margin to margin
+    expect(grounds).toEqual(['rgb(247, 236, 221)', 'rgb(255, 255, 255)', 'rgb(154, 78, 30)', 'rgb(247, 236, 221)', 'rgb(43, 39, 36)']);
+    // the big name runs from margin to margin on a phone and fills the right half of a wide screen
     const box = await page.locator('.oola').boundingBox();
-    expect(Math.round(box.width)).toBe(phone ? 350 : 1280);
+    if (phone) expect(Math.round(box.width)).toBe(350);
+    else expect(box.x).toBeGreaterThan(600);
     // the cups: two in a row on a phone (the fifth stays away), five on a wide screen
     const cups = page.locator('.hang li');
     await expect(cups).toHaveCount(5);
@@ -140,25 +141,28 @@ test.describe('the numbers of the mock-ups', () => {
   });
 });
 
-test('the hero of a wide screen: the shout, the words and the buttons keep clear of the straws and the rings', async ({ page }, testInfo) => {
+test('the hero of a wide screen: the words stand left, the big name right, nothing touches, all in the first screen', async ({ page }, testInfo) => {
   test.skip(isPhone(testInfo), 'wide screens');
   for (const width of [900, 1024, 1200, 1440, 1920, 3840]) {
-    await page.setViewportSize({ width, height: 900 });
+    await page.setViewportSize({ width, height: Math.round(Math.max(700, width * 0.5625)) });
     for (const f of ['index.html', 'en/index.html']) {
       await page.goto(f);
       await settled(page);
       const r = await page.evaluate(() => {
-        const o = document.querySelector('.oola').getBoundingClientRect();
         const box = (s) => { const range = document.createRange(); range.selectNodeContents(document.querySelector(s)); const b = range.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
-        return { ringTop: o.bottom - (o.width * 201.5) / 718, strawL: o.left + (o.width * 446) / 718, strawR: o.left + (o.width * 488) / 718, head: document.querySelector('.tren').getBoundingClientRect().bottom, h1: box('h1'), moi: box('.moi') };
+        // what the eye sees: the hidden words for screen readers do not count
+        const seen = (s) => { const all = [box(`${s} .than`), ...[...document.querySelectorAll(`${s} .nut`)].map((e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; })]; return { l: Math.min(...all.map((x) => x.l)), r: Math.max(...all.map((x) => x.r)), t: Math.min(...all.map((x) => x.t)), b: Math.max(...all.map((x) => x.b)) }; };
+        const o = document.querySelector('.oola').getBoundingClientRect();
+        return { name: { l: o.left, r: o.right, t: o.top, b: o.bottom }, head: document.querySelector('.tren').getBoundingClientRect().bottom, h1: box('h1'), moi: seen('.moi'), W: innerWidth, H: innerHeight };
       });
       const at = `${f} at ${width}`;
-      expect(r.h1.r, at).toBeLessThan(r.strawL);
-      expect(r.h1.b, at).toBeLessThan(r.ringTop + 4);
+      expect(r.h1.r, at).toBeLessThan(r.name.l);
+      expect(r.moi.r, at).toBeLessThan(r.name.l);
+      expect(r.moi.t, at).toBeGreaterThan(r.h1.b - 4);
       expect(r.h1.t, at).toBeGreaterThan(r.head - 20);
-      expect(r.moi.l, at).toBeGreaterThan(r.strawR + 4);
-      expect(r.moi.b, at).toBeLessThan(r.ringTop);
-      expect(r.moi.t, at).toBeGreaterThan(r.head - 10);
+      expect(r.name.t, at).toBeGreaterThan(r.head);
+      expect(r.name.r, at).toBeLessThan(r.W);
+      expect(Math.max(r.name.b, r.moi.b), at).toBeLessThan(r.H);
     }
   }
 });
@@ -196,7 +200,7 @@ test('very wide screens: the whole page grows with the window', async ({ page },
   }
   expect(seen[0].root).toBe(16);
   for (let i = 1; i < seen.length; i++) expect(seen[i].root).toBeGreaterThan(seen[i - 1].root + 2);
-  for (const s of seen) expect(s.share).toBeGreaterThan(0.58);
+  for (const s of seen) expect(s.share).toBeGreaterThan(0.3); // two columns: the name fills the right one
 });
 
 // A phone number in a line of text is a link in a sentence (WCAG 2.5.8 leaves those out); everything else is measured.
