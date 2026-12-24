@@ -1,6 +1,80 @@
 {
   "note": null,
-  "options": { "sugar": [], "ice": [], "size": [] },
-  "toppings": [],
-  "categories": []
+  "options": { "sugar": [], "ice": [] },
+  "sizes": null,
+  "categories": [
+    { "id": "tra-sua", "vi": "Trà sữa", "en": "Milk tea", "items": [
+      { "vi": "Gạo Rang Hổ Phách", "en": "Amber Roasted Rice Milk Tea", "desc": { "vi": "Trà sữa gạo rang, đác rim đường đen", "en": "Roasted rice milk tea, palm seeds in brown sugar" }, "price": 55000, "new": true, "core": "gao-rang-dac", "cup": "gao-rang-ho-phach" },
+      { "vi": "Ô Long Lúa Mạch", "en": "Roasted Barley Oolong Milk Tea", "desc": { "vi": "Ô long, lúa mạch rang, sữa, hạt nổ kiều mạch", "en": "Oolong, roasted barley, milk, puffed buckwheat" }, "price": 55000, "star": true, "new": true, "core": "lua-mach", "cup": "o-long-lua-mach" },
+      { "vi": "Ô Long Nhài Sữa", "en": "Jasmine Oolong Milk Tea", "desc": { "vi": "Trà ô long, hoa nhài, sữa", "en": "Oolong tea, jasmine flowers, milk" }, "price": 40000, "star": true, "shelf": true, "core": "nhai-sua", "cup": "o-long-nhai-sua" },
+      { "vi": "Hồng Trà Kem Cheese", "en": "Black Tea with Cheese Foam", "desc": { "vi": "Hồng trà ủ lạnh, kem cheese", "en": "Cold-brewed black tea, cheese foam" }, "price": 40000, "core": "hong-tra-kem" },
+      { "vi": "Ô Long Trứng Nướng", "en": "Oolong Milk Tea with Toasted Egg Cream", "desc": { "vi": "Trà ô long, sữa, kem trứng nướng", "en": "Oolong tea, milk, toasted egg cream" }, "price": 45000, "star": true, "core": "trung-nuong" },
+      { "vi": "Ô Long Sen Bách Diệp", "en": "Lotus Oolong Milk Tea", "desc": { "vi": "Ô long sen ủ lạnh, sữa", "en": "Cold-brewed lotus oolong, milk" }, "price": 40000, "core": "sen" },
+      { "vi": "Nhài Dẻ Cười", "en": "Jasmine Milk Tea with Pistachio Cream", "desc": { "vi": "Ô long nhài, sữa tươi, kem dẻ cười, vụn dừa", "en": "Jasmine oolong, fresh milk, pistachio cream, coconut flakes" }, "price": 55000, "core": "de-cuoi" },
+      { "vi": "Ô Long Sữa Oola", "en": "Oola Oolong Milk Tea", "desc": { "vi": "Trà ô long, sữa", "en": "Oolong tea, milk" }, "price": 40000, "core": "sua" },
+      { "vi": "Ô Long Nướng Sữa", "en": "Roasted Oolong Milk Tea", "desc": { "vi": "Trà ô long, sữa, hoa ngọc lan", "en": "Oolong tea, milk, magnolia flowers" }, "price": 40000, "core": "ngoc-lan" },
+      { "vi": "Ô Long B’lao Sữa", "en": "Roasted Rice Oolong Milk Tea", "desc": { "vi": "Trà ô long, sữa, gạo rang", "en": "Oolong tea, milk, roasted rice" }, "price": 40000, "core": "gao-rang" },
+      { "vi": "Hồng Trà Nguyên Lá", "en": "Whole-Leaf Black Tea with Milk", "desc": { "vi": "Hồng trà ủ lạnh, sữa, trân châu trắng", "en": "Cold-brewed black tea, milk, white pearls" }, "price": 40000, "core": "tran-chau-trang" }
+    ] },
+    { "id": "tra-trai-cay", "vi": "Trà trái cây", "en": "Fruit tea", "items": [
+      { "vi": "Ô Long Chanh Vàng", "en": "Lemon Oolong Tea", "desc": { "vi": "Ô long nhài ủ lạnh, chanh vàng, nha đam", "en": "Cold-brewed jasmine oolong, lemon, aloe vera" }, "price": 35000, "core": "chanh-vang" },
+      { "vi": "Ô Long Sen Vàng", "en": "Golden Lotus Oolong Tea", "desc": { "vi": "Trà ô long ủ lạnh, sen vàng, kem cheese", "en": "Cold-brewed oolong tea, golden lotus, cheese foam" }, "price": 45000, "star": true, "shelf": true, "core": "sen-vang", "cup": "o-long-sen-vang" },
+      { "vi": "Ô Long Mãng Cầu", "en": "Soursop Oolong Tea", "desc": { "vi": "Trà ô long, mãng cầu, quất", "en": "Oolong tea, soursop, kumquat" }, "price": 50000, "star": true, "core": "mang-cau" },
+      { "vi": "Ô Long Dâu Đà Lạt", "en": "Da Lat Strawberry Oolong Tea", "desc": { "vi": "Trà ô long ủ lạnh, dâu Đà Lạt", "en": "Cold-brewed oolong tea, Da Lat strawberries" }, "price": 45000, "core": "dau" },
+      { "vi": "Ô Long Lệ Chi", "en": "Lychee Oolong Tea", "desc": { "vi": "Trà ô long ủ lạnh, quả vải, mứt vải", "en": "Cold-brewed oolong tea, lychee, lychee jam" }, "price": 45000, "star": true, "shelf": true, "core": "vai", "cup": "o-long-le-chi" },
+      { "vi": "Ô Long Đào Tuyết", "en": "Snow Peach Oolong Tea", "desc": { "vi": "Trà ô long ủ lạnh, quả đào tuyết", "en": "Cold-brewed oolong tea, snow peach" }, "price": 45000, "core": "dao-tuyet" },
+      { "vi": "Mộc Sương", "en": "Jasmine & Apricot Oolong Tea", "desc": { "vi": "Ô long nhài ủ lạnh, mứt hoa nhài, mơ đá", "en": "Cold-brewed jasmine oolong, jasmine jam, iced apricot" }, "price": 45000, "core": "mo-nhai" },
+      { "vi": "Nhài Dứa Đác", "en": "Pineapple & Palm Seed Oolong Tea", "desc": { "vi": "Ô long ủ lạnh, dứa tươi, hạt đác", "en": "Cold-brewed oolong, fresh pineapple, palm seeds" }, "price": 55000, "core": "dua-dac" },
+      { "vi": "Cóc Xí Muội", "en": "Ambarella & Salted Plum Tea", "desc": { "vi": "Trà ô long, ép cóc, xí muội", "en": "Oolong tea, ambarella juice, salted plum" }, "price": 45000, "core": "coc" },
+      { "vi": "Ô Long Nhiệt Đới", "en": "Tropical Fruit Tea", "desc": { "vi": "Mật ong, chanh, trà nhài, hoa quả nhiệt đới", "en": "Honey, lime, jasmine tea, tropical fruit" }, "price": 45000, "core": "nhiet-doi" },
+      { "vi": "Ô Long Xoài", "en": "Mango Oolong Tea", "desc": { "vi": "Trà ô long ủ lạnh, xoài tươi", "en": "Cold-brewed oolong tea, fresh mango" }, "price": 40000, "core": "xoai" },
+      { "vi": "Ô Long Xoài Kem Cheese", "en": "Mango Oolong Tea with Cheese Foam", "desc": { "vi": "Trà ô long ủ lạnh, xoài tươi, kem cheese", "en": "Cold-brewed oolong tea, fresh mango, cheese foam" }, "price": 50000, "core": "xoai-kem" }
+    ] },
+    { "id": "matcha", "vi": "Matcha", "en": "Matcha green tea", "items": [
+      { "vi": "Matcha Kem Cheese", "en": "Matcha Latte with Cheese Foam", "desc": { "vi": "Matcha nguyên chất, sữa, kem cheese", "en": "Pure matcha, milk, cheese foam" }, "price": 50000, "star": true, "core": "matcha-kem" },
+      { "vi": "Matcha Sữa Dừa", "en": "Coconut Milk Matcha", "desc": { "vi": "Matcha nguyên chất, sữa dừa", "en": "Pure matcha, coconut milk" }, "price": 45000, "core": "matcha-dua" },
+      { "vi": "Matcha Latte", "en": null, "desc": { "vi": "Sữa tươi, matcha nguyên chất", "en": "Fresh milk, pure matcha" }, "price": 45000, "core": "matcha" },
+      { "vi": "Matcha Xoài", "en": "Mango Matcha Latte", "desc": { "vi": "Matcha, xoài tươi, sữa", "en": "Matcha, fresh mango, milk" }, "price": 45000, "star": true, "shelf": true, "core": "matcha-xoai", "cup": "matcha-xoai" },
+      { "vi": "Sen Xanh", "en": "Pandan Oolong with Matcha Cream", "desc": { "vi": "Ô long lá nếp, kem matcha, thạch lá nếp", "en": "Pandan oolong, matcha cream, pandan jelly" }, "price": 60000, "core": "la-nep" }
+    ] },
+    { "id": "topping", "vi": "Topping", "en": "Add-ons", "addOn": true, "items": [
+      { "vi": "Trân Châu Ô Long", "en": "Oolong Pearls", "price": 10000, "core": "tran-chau" },
+      { "vi": "Trân Châu Gạo Rang", "en": "Roasted Rice Pearls", "price": 10000, "core": "tran-chau-gao" },
+      { "vi": "Trân Châu Trắng", "en": "White Pearls", "price": 10000, "core": "tran-chau-trang" },
+      { "vi": "Nha Đam", "en": "Aloe Vera", "price": 10000, "core": "nha-dam" },
+      { "vi": "Kem Trứng", "en": "Egg Cream", "price": 10000, "core": "kem-trung" },
+      { "vi": "Kem Cheese", "en": "Cheese Foam", "price": 10000, "core": "kem-cheese" }
+    ] },
+    { "id": "ca-phe-phin", "vi": "Cà phê phin", "en": "Vietnamese drip coffee", "items": [
+      { "vi": "Đen Đá", "en": "Iced Black Coffee", "desc": { "vi": "Cà phê phin, đá, đường", "en": "Drip coffee, ice, sugar" }, "price": 30000, "core": "ca-phe-den" },
+      { "vi": "Nâu Đá", "en": "Iced Milk Coffee", "desc": { "vi": "Cà phê phin, sữa đặc, đá", "en": "Drip coffee, condensed milk, ice" }, "price": 30000, "core": "ca-phe-nau" },
+      { "vi": "Bạc Xỉu", "en": "Iced White Coffee", "desc": { "vi": "Cà phê phin, sữa đặc, sữa tươi, sữa dừa", "en": "Drip coffee, condensed milk, fresh milk, coconut milk" }, "price": 35000, "core": "bac-xiu" },
+      { "vi": "Cafe Kem Mặn", "en": "Salted Cream Coffee", "desc": { "vi": "Cà phê phin, sữa đặc, lớp kem muối", "en": "Drip coffee, condensed milk, salted cream" }, "price": 35000, "core": "ca-phe-kem" }
+    ] },
+    { "id": "cold-brew", "vi": "Cold brew", "en": "Cold brew", "sub": "Cà phê ủ lạnh", "items": [
+      { "vi": "Cold Brew Nguyên Bản", "en": "Original Cold Brew", "desc": { "vi": "Cà phê ủ lạnh", "en": "Cold-brewed coffee" }, "price": 40000, "core": "cold-brew" },
+      { "vi": "Cold Brew Bưởi Hồng", "en": "Pink Pomelo Cold Brew", "desc": { "vi": "Cà phê ủ lạnh, bưởi hồng, cam vàng", "en": "Cold-brewed coffee, pink pomelo, orange" }, "price": 45000, "star": true, "core": "buoi-hong" },
+      { "vi": "Cold Brew Dứa", "en": "Pineapple Cold Brew", "desc": { "vi": "Cà phê ủ lạnh, dứa tươi", "en": "Cold-brewed coffee, fresh pineapple" }, "price": 55000, "new": true, "core": "dua-ca-phe", "cup": "cold-brew-dua" },
+      { "vi": "Cold Brew Kem Mặn", "en": "Salted Cream Cold Brew", "desc": { "vi": "Cà phê ủ lạnh, lớp kem muối", "en": "Cold-brewed coffee, salted cream" }, "price": 45000, "core": "cold-brew-kem" }
+    ] },
+    { "id": "da-xay", "vi": "Đá xay", "en": "Ice blended", "items": [
+      { "vi": "Matcha Đá Xay", "en": "Matcha Ice Blended", "desc": { "vi": "Matcha, sữa tươi", "en": "Matcha, fresh milk" }, "price": 55000, "star": true, "core": "matcha-da-xay" },
+      { "vi": "Ô Long Cốt Dừa", "en": "Coconut Oolong Ice Blended", "desc": { "vi": "Trà ô long ủ lạnh, cốt dừa đá xay", "en": "Cold-brewed oolong tea, blended coconut cream" }, "price": 45000, "core": "cot-dua" }
+    ] },
+    { "id": "khong-tra", "vi": "Không trà", "en": "Non-tea drinks", "items": [
+      { "vi": "Sữa Tươi Táo Đỏ", "en": "Fresh Milk with Red Dates & Goji", "desc": { "vi": "Sữa tươi, táo đỏ, kỉ tử, hoa cúc", "en": "Fresh milk, red dates, goji berries, chrysanthemum" }, "price": 50000, "core": "tao-do" },
+      { "vi": "Latte Dẻ Cười", "en": "Pistachio Latte", "desc": { "vi": "Sữa tươi, cafe, kem dẻ cười", "en": "Fresh milk, coffee, pistachio cream" }, "price": 60000, "core": "latte-de-cuoi" },
+      { "vi": "Sữa Chua Đông", "en": "Strawberry Yogurt", "desc": { "vi": "Sữa chua, dâu Đà Lạt, panacotta", "en": "Yogurt, Da Lat strawberries, panna cotta" }, "price": 65000, "star": true, "core": "sua-chua-dau" }
+    ] },
+    { "id": "cacao", "vi": "Cacao", "en": "Cocoa", "items": [
+      { "vi": "Cacao", "en": "Cocoa Milk", "desc": { "vi": "Cacao nguyên chất, sữa tươi", "en": "Pure cocoa, fresh milk" }, "price": 45000, "core": "cacao" },
+      { "vi": "Cacao Kem Mặn", "en": "Cocoa with Salted Cream", "desc": { "vi": "Cacao nguyên chất, sữa tươi, lớp kem muối", "en": "Pure cocoa, fresh milk, salted cream" }, "price": 50000, "star": true, "shelf": true, "core": "cacao-kem", "cup": "cacao-kem-man" }
+    ] },
+    { "id": "do-an-kem", "vi": "Đồ ăn kèm", "en": "Snacks", "items": [
+      { "vi": "Khô Gà", "en": "Chicken Jerky", "price": 35000, "core": "kho-ga" },
+      { "vi": "Khô Heo", "en": "Pork Jerky", "price": 40000, "core": "kho-heo" },
+      { "vi": "Hướng Dương Vị Dừa", "en": "Coconut Sunflower Seeds", "price": 15000, "core": "huong-duong-dua" },
+      { "vi": "Hướng Dương Truyền Thống", "en": "Classic Sunflower Seeds", "price": 15000, "core": "huong-duong" }
+    ] }
+  ]
 }
