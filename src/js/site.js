@@ -1,6 +1,6 @@
-// The site's only behaviour: the phone menu, the "open now" line (only once the shop has given its hours), the menu
-// page's section links and the skip link of the 404 page. No network request, no storage, no tracker. Everything
-// still shows without it.
+// The site's only behaviour: a tap on a ring of the big name puts another drink into it, the "open now" line (only once
+// the shop has given its hours) and the skip link of the 404 page. Nothing is asked for but the site's own drawings; no
+// storage, no tracker. Everything still shows without it.
 (function () {
   'use strict';
   document.documentElement.classList.add('js');
@@ -62,17 +62,18 @@
   }
   window.OOLA = { vnClock: vnClock, toMin: toMin, openState: openState };
 
-  function showStatus() {
-    var src = document.getElementById('hours-data');
-    var els = document.querySelectorAll('[data-hours-status]');
-    if (!src || !els.length) return;
-    var rows;
+  function json(id) {
+    var src = document.getElementById(id);
     try {
-      rows = JSON.parse(src.textContent);
+      return src ? JSON.parse(src.textContent) : null;
     } catch (e) {
-      return;
+      return null;
     }
-    var s = openState(rows, new Date());
+  }
+
+  function showStatus() {
+    var els = document.querySelectorAll('[data-hours-status]');
+    var s = els.length ? openState(json('hours-data'), new Date()) : null;
     if (!s) return;
     var lang = document.documentElement.lang === 'en' ? 'en' : 'vi';
     for (var i = 0; i < els.length; i++) {
@@ -85,45 +86,36 @@
     }
   }
 
-  function menuButton() {
-    var btn = document.querySelector('.menu-btn');
-    var panel = document.getElementById('site-nav');
-    if (!btn || !panel) return;
-    var label = btn.querySelector('.sr-only');
-    function set(open) {
-      btn.setAttribute('aria-expanded', String(open));
-      panel.classList.toggle('open', open);
-      label.textContent = btn.getAttribute(open ? 'data-close' : 'data-open');
+  /** The rings of the big name: a button over each; a tap shows the next drink and says its name and price. */
+  function rings() {
+    var box = document.querySelector('[data-rings]');
+    var line = document.querySelector('[data-ring-text]');
+    var list = json('ring-data');
+    if (!box || !line || !list || list.length < 3) return;
+    var labels = box.getAttribute('data-labels').split('|');
+    var cores = box.querySelectorAll('.ruot');
+    var at = [0, 1];
+    var next = 2;
+    function add(n) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'xoay x' + (n + 1);
+      b.setAttribute('aria-label', labels[n]);
+      b.addEventListener('click', function () {
+        if (next === at[1 - n]) next = (next + 1) % list.length;
+        at[n] = next;
+        next = (next + 1) % list.length;
+        var img = cores[n];
+        img.src = list[at[n]].src;
+        img.classList.remove('moi-vao');
+        void img.offsetWidth; // so the small turn starts again
+        img.classList.add('moi-vao');
+        line.textContent = list[at[n]].text;
+      });
+      box.appendChild(b);
     }
-    btn.addEventListener('click', function () {
-      set(btn.getAttribute('aria-expanded') !== 'true');
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') {
-        set(false);
-        btn.focus();
-      }
-    });
-  }
-
-  function sectionLinks() {
-    var links = document.querySelectorAll('.side a');
-    if (!links.length || !('IntersectionObserver' in window)) return;
-    function mark(id) {
-      for (var i = 0; i < links.length; i++) {
-        var on = links[i].getAttribute('href') === '#' + id;
-        links[i].classList.toggle('on', on);
-      }
-    }
-    mark(links[0].getAttribute('href').slice(1));
-    var io = new IntersectionObserver(
-      function (entries) {
-        for (var i = 0; i < entries.length; i++) if (entries[i].isIntersecting) mark(entries[i].target.id);
-      },
-      { rootMargin: '-20% 0px -70% 0px' },
-    );
-    var cats = document.querySelectorAll('.cat');
-    for (var j = 0; j < cats.length; j++) io.observe(cats[j]);
+    add(0);
+    add(1);
   }
 
   /**
@@ -143,9 +135,8 @@
   }
 
   function start() {
-    menuButton();
+    rings();
     showStatus();
-    sectionLinks();
     skipLink();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

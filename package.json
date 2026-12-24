@@ -1,8 +1,8 @@
 {
   "name": "oola-web",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Static website for Oola, a tea and drinks shop in Ecopark (GitHub Pages, not published yet).",
+  "description": "Static website for Oola, a tea shop in Ecopark (GitHub Pages, not published yet).",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
@@ -14,8 +14,8 @@
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
     "test:e2e": "playwright test",
     "test": "node scripts/build.mjs && node scripts/check-secrets.mjs && node scripts/check-links.mjs && html-validate \"dist/**/*.html\" && node --test \"tests/unit/*.test.mjs\" && playwright test",
-    "import-kit": "node scripts/import-kit.mjs",
-    "og": "node scripts/make-og.mjs",
+    "draw": "node scripts/draw/draw.mjs",
+    "icons": "node scripts/make-icons.mjs",
     "shots": "node scripts/screenshots.mjs"
   },
   "engines": {

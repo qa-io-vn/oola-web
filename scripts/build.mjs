@@ -4,11 +4,10 @@
 //   DATA_DIR and DIST_DIR are for tests (another folder with shop.json and menu.json; another output folder).
 import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { layout } from '../src/templates/layout.mjs';
+import { layout, movedPage } from '../src/templates/layout.mjs';
 import { PAGE_LIST, notFound } from '../src/templates/pages.mjs';
 import { loadData, ROOT, DataError } from '../src/templates/data.mjs';
-import { known, pageUrl } from '../src/templates/lib.mjs';
-import { S } from '../src/templates/strings.mjs';
+import { known, pageUrl, MOVED } from '../src/templates/lib.mjs';
 
 let d;
 try {
@@ -23,16 +22,13 @@ try {
 d.known = known(d.shop, d.menu);
 const dist = path.resolve(process.env.DIST_DIR || path.join(ROOT, 'dist'));
 
-// the colours: data/theme.json is the kit's theme (35 keys); light by default, dark when the device asks for it
-const vars = (o) => Object.entries(o).map(([k, v]) => `--${k.replace(/_/g, '-')}:${v}`).join(';');
-const themeCss = `/* from data/theme.json (the Oola kit's theme.json, light and dark) */\n:root{${vars(d.theme.light)}}\n@media (prefers-color-scheme: dark){:root{${vars(d.theme.dark)}}}\n`;
-
 await rm(dist, { recursive: true, force: true });
 await mkdir(path.join(dist, 'assets', 'art'), { recursive: true });
 await mkdir(path.join(dist, 'en'), { recursive: true });
 
 const pages = PAGE_LIST.map((p) => [p.file, layout(d, p, p.render(d))]);
-pages.push(['404.html', layout(d, { key: 'notfound', lang: 'vi', file: '404.html', title: `${S.vi.notFoundTitle} · ${d.site.name}`, description: S.vi.notFoundBody, notFound: true }, notFound())]);
+pages.push(['404.html', layout(d, { key: 'notfound', lang: 'vi', file: '404.html', notFound: true }, notFound())]);
+for (const m of MOVED) pages.push([m.file, movedPage(d, m)]);
 const css = await readFile(path.join(ROOT, 'src', 'css', 'main.css'), 'utf8');
 const used = new Set([...css.matchAll(/url\("art\/([a-z0-9-]+\.svg)"\)/g)].map((m) => m[1]));
 for (const [file, html] of pages) {
@@ -42,8 +38,13 @@ for (const [file, html] of pages) {
 
 // assets: only the drawings a page or the stylesheet uses (the link check refuses orphans)
 for (const f of await readdir(path.join(ROOT, 'src', 'art'))) if (used.has(f)) await cp(path.join(ROOT, 'src', 'art', f), path.join(dist, 'assets', 'art', f));
-await writeFile(path.join(dist, 'assets', 'main.css'), themeCss + css);
+await writeFile(path.join(dist, 'assets', 'main.css'), css);
 await cp(path.join(ROOT, 'src', 'js', 'site.js'), path.join(dist, 'assets', 'site.js'));
+await cp(path.join(ROOT, 'src', 'fonts'), path.join(dist, 'assets', 'fonts'), { recursive: true });
+// the logo: src/logo/ is its only place; the square mark is also the picture of the browser tab
+await mkdir(path.join(dist, 'assets', 'logo'));
+for (const f of ['logo.svg', 'logo-dem.svg']) await cp(path.join(ROOT, 'src', 'logo', f), path.join(dist, 'assets', 'logo', f));
+await cp(path.join(ROOT, 'src', 'logo', 'bieu-tuong.svg'), path.join(dist, 'favicon.svg'));
 for (const f of await readdir(path.join(ROOT, 'src', 'static'))) await cp(path.join(ROOT, 'src', 'static', f), path.join(dist, f === 'og.png' ? 'assets' : '', f));
 await writeFile(path.join(dist, '.nojekyll'), '');
 

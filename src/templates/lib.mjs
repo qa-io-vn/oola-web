@@ -10,7 +10,7 @@ export const safeJson = (o) =>
   JSON.stringify(o).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028|\u2029/g, '');
 
 /**
- * A design place-holder such as [ĐỊA CHỈ THẬT], [SĐT] or [GIỜ MỞ CỬA]: capitals, digits and spaces in square brackets.
+ * A design place-holder such as [ĐỊA CHỈ], [SỐ ĐIỆN THOẠI] or [GIỜ MỞ]: capitals, digits and spaces in square brackets.
  * Such a value counts as "not given yet", exactly like null: the page leaves the block out.
  */
 export const PLACEHOLDER = /\[[\p{Lu}\d][\p{Lu}\d\s.…‑-]*\]/u;
@@ -54,9 +54,6 @@ export function phoneDigits(phone) {
 /** Opening time: 24-hour HH:MM, 00:00 to 23:59. */
 export const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/** The drink drawings of the kit (src/art/ly-<key>.svg). */
-export const ARTS = ['trasua', 'traicay', 'matcha', 'daxay', 'tranong'];
-
 /** The address in `lang` (a plain text, or a { vi, en } pair); '' while it is not given. */
 export const addressText = (shop, lang) => text(shop.address, lang);
 
@@ -68,11 +65,15 @@ export function mapsUrl(shop) {
   return null;
 }
 
-/** The pages, in nav order, with their file in each language. */
+/** The pages, with their file in each language. */
 export const PAGES = [
   { key: 'home', vi: 'index.html', en: 'en/index.html' },
   { key: 'menu', vi: 'thuc-don.html', en: 'en/menu.html' },
-  { key: 'find', vi: 'tim-quan.html', en: 'en/find-us.html' },
+];
+/** Old addresses that must keep opening: a small page that leads on (where the shop is now stands on the home page). */
+export const MOVED = [
+  { file: 'tim-quan.html', lang: 'vi' },
+  { file: 'en/find-us.html', lang: 'en' },
 ];
 export const LANGS = ['vi', 'en'];
 
@@ -85,18 +86,33 @@ export const asset = (lang, file) => `${rootOf(lang)}assets/${file}`;
 /** The public address of a page: the site URL + the file ("index.html" dropped). */
 export const pageUrl = (siteUrl, file) => siteUrl + file.replace(/(^|\/)index\.html$/, '$1');
 
-/** Every drink of the menu, flat. */
+/** The id of a dish on the menu page: "Ô Long Nhài Sữa" -> "mon-o-long-nhai-sua". */
+export const dishId = (it) =>
+  `mon-${String(it.vi).normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+
+/** Every dish of the menu, flat (toppings and snacks too). */
 export const allItems = (menu) => menu.categories.flatMap((c) => c.items);
-/** The drinks the home page shows: the ones marked "featured", at most four. */
-export const featured = (menu) => allItems(menu).filter((i) => i.featured === true).slice(0, 4);
-/** The drawing of a drink: its own "art", else its group's, else null (the page then shows the small mark). */
-export function artOf(menu, it) {
-  if (ARTS.includes(it.art)) return it.art;
-  const cat = menu.categories.find((c) => c.items.includes(it));
-  return cat && ARTS.includes(cat.art) ? cat.art : null;
+/** The dishes on the home page's shelf: marked "shelf", at most five. */
+export const onShelf = (menu) => allItems(menu).filter((i) => i.shelf === true).slice(0, 5);
+/** The new dishes on the home page: marked "new", at most three. */
+export const newDishes = (menu) => allItems(menu).filter((i) => i.new === true).slice(0, 3);
+/** The group of things to add to a cup (marked "addOn"), or null. */
+export const addOns = (menu) => menu.categories.find((c) => c.addOn === true && c.items.length) || null;
+/** The one price that every dish of a list has, or null. */
+export const samePrice = (items) => (items.length && items.every((i) => i.price && i.price === items[0].price) ? items[0].price : null);
+
+/**
+ * Two columns on a wide screen: each group goes to the column that is shorter so far, so the order of the page stays
+ * the order of the menu. Returns 'l' or 'r' per group.
+ */
+export function columns(cats) {
+  const h = { l: 0, r: 0 };
+  return cats.map((c) => {
+    const side = h.l <= h.r ? 'l' : 'r';
+    h[side] += c.items.reduce((s, i) => s + (i.desc ? 104 : 84), 150);
+    return side;
+  });
 }
-/** True when the shop has given at least one sugar, ice or size level. */
-export const hasOptions = (menu) => ['sugar', 'ice', 'size'].some((k) => Array.isArray(menu.options?.[k]) && menu.options[k].length > 0);
 
 /**
  * Which facts are known; the templates show a block only when its facts are. This is the decision table of the site:
@@ -104,7 +120,8 @@ export const hasOptions = (menu) => ['sugar', 'ice', 'size'].some((k) => Array.i
  */
 export function known(shop, menu) {
   const k = {
-    intro: text(shop.intro, 'vi') !== '',
+    area: text(shop.area, 'vi') !== '',
+    line: text(shop.line, 'vi') !== '',
     address: addressText(shop, 'vi') !== '',
     maps: mapsUrl(shop) !== null,
     phone: phoneDigits(shop.phone) !== null,
@@ -115,30 +132,21 @@ export function known(shop, menu) {
     holidays: text(shop.holidays, 'vi') !== '',
     parking: text(shop.parking, 'vi') !== '',
     seating: text(shop.seating, 'vi') !== '',
-    story: text(shop.story, 'vi') !== '',
-    brewedDaily: shop.brewedDaily === true,
+    tray: shop.tray === true,
     menu: allItems(menu).length > 0,
-    featured: featured(menu).length > 0,
-    options: hasOptions(menu),
-    toppings: allItems(menu).length > 0 && Array.isArray(menu.toppings) && menu.toppings.length > 0,
+    shelf: onShelf(menu).length > 0,
+    fresh: newDishes(menu).length > 0,
+    toppings: addOns(menu) !== null,
+    sugar: menu.options.sugar.length > 0,
+    ice: menu.options.ice.length > 0,
+    star: allItems(menu).some((i) => i.star === true),
   };
-  // the sections built from those facts
-  k.place = k.address || k.hours;
-  k.about = k.story || k.brewedDaily || k.seating || k.options;
-  k.visit = k.address || k.hours || k.phone || k.zalo || k.maps;
-  k.find = k.visit || k.parking || k.seating || k.facebook;
-  k.legal = k.legalName || k.address || k.phone;
-  k.social = k.zalo || k.facebook;
+  // the parts of the page built from those facts
+  k.place = k.address || k.hours || k.phone || k.maps || k.zalo || k.facebook || k.parking || k.seating;
+  k.visit = k.area || k.place;
+  k.options = k.sugar || k.ice;
   return k;
 }
 
-/** Which "will be posted soon" line the home page shows: 'all', 'menu', 'place' or null (none needed). */
-export function soonKind(k) {
-  if (!k.menu && !k.place) return 'all';
-  if (!k.menu) return 'menu';
-  if (!k.place) return 'place';
-  return null;
-}
-
-/** Text for a tel: link: escaped, spaces non-breaking (so the number never wraps). */
+/** Text for a phone number: escaped, spaces non-breaking (so it never wraps). */
 export const nbsp = (s) => esc(s).replace(/ /g, '&nbsp;');

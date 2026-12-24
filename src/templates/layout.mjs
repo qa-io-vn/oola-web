@@ -1,5 +1,8 @@
-import { esc, safeJson, PAGES, LANGS, href, asset, rootOf, pageUrl, mapsUrl, phoneDigits, filled, nbsp, addressText } from './lib.mjs';
-import { S, TAGLINE, KICKER } from './strings.mjs';
+import path from 'node:path';
+import { esc, safeJson, PAGES, LANGS, href, asset, rootOf, pageUrl, mapsUrl, phoneDigits, filled, text, nbsp, addressText } from './lib.mjs';
+import { ROOT, svgSize } from './data.mjs';
+import { S, TAGLINE } from './strings.mjs';
+import { icon } from './icons.mjs';
 
 /** The page's Content-Security-Policy: nothing is loaded from outside the site, nothing is sent anywhere. */
 export const CSP = [
@@ -14,45 +17,75 @@ export const CSP = [
   "object-src 'none'",
 ].join('; ');
 
-/** An <img> of one of the kit's drawings (src/art/<name>.svg). Decorative unless `alt` is given. */
-export const art = (lang, name, w, h, { alt = '', cls = '', lazy = false } = {}) =>
+/** An <img> of a drawing in src/art/. Decorative unless `alt` is given; lazy unless it is on the first screen. */
+export const art = (lang, name, w, h, { alt = '', cls = '', lazy = true } = {}) =>
   `<img${cls ? ` class="${cls}"` : ''} src="${asset(lang, `art/${name}.svg`)}" width="${w}" height="${h}" alt="${esc(alt)}"${lazy ? ' loading="lazy"' : ''} decoding="async">`;
-/** A drink drawing (80 × 100 box). */
-export const drink = (lang, k, w, opts) => art(lang, `ly-${k}`, w, Math.round(w * 1.25), opts);
-/** The kit's mark: the full one from 96 px, the simplified one below (kit rule). */
-export const mark = (lang, size, opts = {}) => art(lang, size < 96 ? 'mark-small' : 'mark', size, size, opts);
+/** A ring with its core (what is in the cup); an empty ring when the dish names no core. */
+export const ring = (lang, core, { lazy = true, cls = '' } = {}) =>
+  `<span class="vong${core ? '' : ' rong'}${cls ? ` ${cls}` : ''}">${core ? art(lang, `ruot-${core}`, 100, 100, { lazy }) : ''}</span>`;
 
-/** The wordmark with its night twin: the dark lettering when the device asks for the dark theme. */
-export function wordmark(lang, { w, h, day, night, alt = '' }) {
-  return `<picture><source srcset="${asset(lang, `art/${night}.svg`)}" media="(prefers-color-scheme: dark)">${art(lang, day, w, h, { alt })}</picture>`;
+/**
+ * The logo. It is taken from ONE folder, src/logo/: logo.svg (on light grounds), logo-dem.svg (on the dark footer) and
+ * bieu-tuong.svg (the square mark: browser tab, phone icon). Another logo = other files with these names; the size is
+ * read from the file.
+ */
+const LOGO_DIR = path.join(ROOT, 'src', 'logo');
+export function logo(lang, file, alt) {
+  const { w, h } = svgSize(path.join(LOGO_DIR, `${file}.svg`));
+  return `<img class="logo" src="${asset(lang, `logo/${file}.svg`)}" width="${Math.round((96 * w) / h)}" height="96" alt="${esc(alt)}" decoding="async">`;
+}
+
+/** "Oola Ecopark" once the area is known, as at the head of the shop's own menu; else the name alone. */
+export const shopName = (d) => [d.site.name, text(d.shop.area, 'vi')].filter(Boolean).join(' ');
+/** The shop's own description with a full stop: "Trà ô long đậm vị." ('' while it is not given). */
+export const lineOf = (d, lang) => { const s = text(d.shop.line, lang); return s ? `${s.replace(/[.!?]$/, '')}.` : ''; };
+
+/** The menu as schema.org sees it: groups, names, ingredients and prices, all from data/menu.json. */
+function menuLd(d, lang) {
+  return {
+    '@type': 'Menu',
+    name: S[lang].menu,
+    inLanguage: lang,
+    url: pageUrl(d.site.url, PAGES[1][lang]),
+    hasMenuSection: d.menu.categories.filter((c) => c.items.length).map((c) => ({
+      '@type': 'MenuSection',
+      name: text(c, lang),
+      hasMenuItem: c.items.map((it) => ({
+        '@type': 'MenuItem',
+        name: text(it, lang),
+        ...(text(it.desc, lang) ? { description: text(it.desc, lang) } : {}),
+        ...(it.price ? { offers: { '@type': 'Offer', price: it.price, priceCurrency: 'VND' } } : {}),
+      })),
+    })),
+  };
 }
 
 /** schema.org data for crawlers: only what data/*.json already says, never a guess. */
-export function jsonLd(d, lang) {
-  const { site, shop } = d;
+export function jsonLd(d, page) {
+  const { site, shop, known: k } = d;
+  const { lang } = page;
   const out = {
     '@context': 'https://schema.org',
     '@type': 'FoodEstablishment',
-    name: site.name,
-    slogan: TAGLINE[lang],
-    description: KICKER[lang],
+    name: shopName(d),
+    slogan: TAGLINE[lang].join(' '),
     url: pageUrl(site.url, PAGES[0][lang]),
     image: site.url + site.ogImage,
-    logo: `${site.url}assets/art/mark.svg`,
-    inLanguage: lang,
+    logo: `${site.url}apple-touch-icon.png`,
   };
-  if (d.known.menu) out.hasMenu = pageUrl(site.url, PAGES[1][lang]);
-  if (d.known.address) {
+  if (k.line) out.description = text(shop.line, lang);
+  if (k.menu) out.hasMenu = page.key === 'menu' ? menuLd(d, lang) : pageUrl(site.url, PAGES[1][lang]);
+  if (k.address) {
     const parts = shop.addressParts && typeof shop.addressParts === 'object' ? shop.addressParts : { streetAddress: addressText(shop, 'vi') };
     out.address = { '@type': 'PostalAddress', ...parts, addressCountry: 'VN' };
-  }
+  } else if (k.area) out.address = { '@type': 'PostalAddress', addressLocality: text(shop.area, lang), addressCountry: 'VN' };
   const phone = phoneDigits(shop.phone);
   if (phone) out.telephone = phone;
   const maps = mapsUrl(shop);
   if (maps) out.hasMap = maps;
   const same = [shop.facebook, shop.zalo].filter(filled);
   if (same.length) out.sameAs = same;
-  if (shop.hours.length) {
+  if (k.hours) {
     const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     out.openingHoursSpecification = shop.hours.map((r) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: r.days.map((x) => `https://schema.org/${DAY[x]}`), opens: r.open, closes: r.close }));
   }
@@ -63,68 +96,97 @@ export function jsonLd(d, lang) {
 export const ext = (url, label, cls, lang) => `<a${cls ? ` class="${cls}"` : ''} href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}<span class="sr-only"> ${S[lang].opensNewTab}</span></a>`;
 
 /** "Chỉ đường" to Google Maps: only once the address or the map link is known. */
-export function directions(d, lang, cls, label = S[lang].directions) {
+export function directions(d, lang, cls) {
   const maps = mapsUrl(d.shop);
-  return maps ? ext(maps, esc(label), cls, lang) : '';
+  return maps ? ext(maps, S[lang].directions, cls, lang) : '';
 }
 
-function langSwitch(key, lang) {
-  return `<div class="lang" role="group" aria-label="${S[lang].langLabel}">${LANGS.map(
-    (l) => `<a href="${href(key, lang, l)}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}><span class="sr-only">${S[l].langName}</span><span aria-hidden="true">${l.toUpperCase()}</span></a>`,
-  ).join('')}</div>`;
+/** The other language, as one short link ("EN" on the Vietnamese pages, "VI" on the English ones). */
+function langLink(page, lang, cls) {
+  const other = LANGS.find((l) => l !== lang);
+  const key = page.notFound ? 'home' : page.key;
+  return `<a class="${cls}" href="${href(key, lang, other)}" hreflang="${other}" lang="${other}"><span class="sr-only">${S[other].langName}</span><span aria-hidden="true">${other.toUpperCase()}</span></a>`;
 }
+
+/** The links of the header (wide screens) and the footer: each only when its block is on the page. */
+function sections(d, page, lang) {
+  const t = S[lang];
+  const k = d.known;
+  const home = page.key === 'home' ? '' : href('home', lang);
+  return [
+    k.fresh ? [`${home}#mon-moi`, t.fresh] : null,
+    k.toppings ? [`${home}#topping`, t.toppingNav] : null,
+    k.visit ? [`${home}#quan`, t.placeNav] : null,
+  ].filter(Boolean);
+}
+const here = (page, key) => (page.key === key ? ' aria-current="page"' : '');
 
 function header(d, page, lang) {
   const t = S[lang];
-  const links = PAGES.map((p) => `<li><a href="${href(p.key, lang)}"${p.key === page.key ? ' aria-current="page"' : ''}>${t.nav[p.key]}</a></li>`).join('');
-  return `<header class="site-header">
-  <div class="w bar">
-    <a class="logo" href="${href('home', lang)}">${mark(lang, 44)}${wordmark(lang, { w: 104, h: 43, day: 'wordmark-gon', night: 'wordmark-gon-toi', alt: `Oola · ${t.nav.home}` })}</a>
-    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" data-open="${t.openMenu}" data-close="${t.closeMenu}"><span class="sr-only">${t.openMenu}</span><span class="bars" aria-hidden="true"></span></button>
-    <div class="nav-panel" id="site-nav">
-      <nav aria-label="${t.navLabel}"><ul>${links}</ul></nav>
-      <div class="r">${langSwitch(page.notFound ? 'home' : page.key, lang)}${directions(d, lang, 'btn p')}</div>
-    </div>
+  const links = [`<li><a href="${href('menu', lang)}"${here(page, 'menu')}>${t.menu}</a></li>`, ...sections(d, page, lang).map(([u, l]) => `<li><a href="${u}">${l}</a></li>`)];
+  return `<header class="tren nen-sua">
+  <div class="hop">
+    <a class="ve-nha" href="${href('home', lang)}"${here(page, 'home')}>${logo(lang, 'logo', `Oola · ${t.home}`)}</a>
+    <nav aria-label="${t.navLabel}"><ul>${links.join('')}</ul></nav>
+    ${langLink(page, lang, 'ngu')}
   </div>
 </header>`;
 }
 
-function footer(d, lang) {
+/** The bar at the bottom of a phone: home, menu, and the phone call once the number is known (else the new drinks). */
+function bar(d, page, lang) {
   const t = S[lang];
-  const { shop } = d;
-  const links = PAGES.map((p) => `<li><a href="${href(p.key, lang)}">${t.nav[p.key]}</a></li>`).join('');
+  const k = d.known;
+  const phone = phoneDigits(d.shop.phone);
+  const item = (url, name, label, cur = '') => `<li><a href="${url}"${cur}>${icon(name)}${label}</a></li>`;
+  const third = phone ? item(`tel:${phone}`, 'phone', t.call) : k.fresh ? item(`${page.key === 'home' ? '' : href('home', lang)}#mon-moi`, 'straws', t.fresh) : '';
+  return `<nav class="day" aria-label="${t.barLabel}"><ul>${item(href('home', lang), 'home', t.home, here(page, 'home'))}${item(href('menu', lang), 'cup', t.menu, here(page, 'menu'))}${third}</ul></nav>`;
+}
+
+function footer(d, page, lang) {
+  const t = S[lang];
+  const { shop, known: k } = d;
+  const other = LANGS.find((l) => l !== lang);
   const phone = phoneDigits(shop.phone);
-  const addr = addressText(shop, lang);
   // the legal line holds only the parts the shop has given; with none, there is no line at all
-  const parts = [
-    filled(shop.legalName) ? `${t.legalLabel} ${esc(shop.legalName.replace(/^Hộ kinh doanh\s+/i, ''))}` : '',
-    addr ? esc(addr) : '',
+  const legal = [
+    k.legalName ? `${t.legalLabel} ${esc(shop.legalName.replace(/^Hộ kinh doanh\s+/i, ''))}` : '',
+    k.address ? tx(shop, lang) : '',
     phone ? `<a href="tel:${phone}">${nbsp(shop.phone)}</a>` : '',
   ].filter(Boolean);
-  const social = [filled(shop.zalo) ? ext(shop.zalo, 'Zalo', '', lang) : '', filled(shop.facebook) ? ext(shop.facebook, 'Facebook', '', lang) : ''].filter(Boolean);
-  return `<footer class="site-footer">
-  <div class="w foot">
-    <div class="foot-brand">${art(lang, 'wordmark-toi', 170, 86, { alt: 'Oola · Trà · Đồ uống · Ecopark', lazy: true })}</div>
-    <nav aria-label="${t.footerNav}"><ul class="foot-links">${links}${social.map((s) => `<li>${s}</li>`).join('')}</ul></nav>
-    ${parts.length ? `<p class="legal">${parts.join(' · ')}</p>` : ''}
+  const links = [
+    `<li><a href="${href('menu', lang)}">${t.menu}</a></li>`,
+    ...sections(d, page, lang).map(([u, l]) => `<li><a href="${u}">${l}</a></li>`),
+    k.facebook ? `<li>${ext(shop.facebook, 'Facebook', '', lang)}</li>` : '',
+    `<li><a href="${href(page.notFound ? 'home' : page.key, lang, other)}" hreflang="${other}" lang="${other}">${S[other].langName}</a></li>`,
+  ].join('');
+  return `<footer class="chantrang nen-dem">
+  <div class="hop">
+    <div>${logo(lang, 'logo-dem', 'Oola')}
+      <p class="chan">${[esc(shopName(d)), k.line ? esc(text(shop.line, lang)) : ''].filter(Boolean).join(' · ')}</p>${legal.length ? `\n      <p class="chan phap-ly">${legal.join(' · ')}</p>` : ''}
+    </div>
+    <nav aria-label="${t.footerNav}"><ul class="lk">${links}</ul></nav>
   </div>
 </footer>`;
 }
+const tx = (shop, lang) => esc(addressText(shop, lang));
 
-/**
- * The description for search results and link previews (Zalo, Facebook). While the menu page or the find page still
- * only says "posted soon", its description says the same: it never promises a menu, an address or opening hours that
- * the page does not show yet.
- */
-export function descriptionOf(d, page) {
+/** The title and description for search results and link previews: they promise only what the page shows. */
+export function headOf(d, page) {
   const t = S[page.lang];
-  if (page.key === 'menu' && !d.known.menu) return t.soon.menu;
-  if (page.key === 'find' && !d.known.find) return `${t.findLead} ${t.soon.place}`;
-  return page.description;
+  const line = text(d.shop.line, page.lang);
+  if (page.notFound) return { title: `${t.notFoundTitle.replace(/\.$/, '')} · Oola`, description: t.notFoundBody };
+  if (page.key === 'menu') return { title: `${t.menu} · ${shopName(d)}`, description: d.known.menu ? t.menuDescription : t.soonMenu };
+  const title = `${shopName(d)} · ${line || TAGLINE[page.lang].join(' ')}`;
+  return { title, description: [`${shopName(d)}:`, lineOf(d, page.lang) || TAGLINE[page.lang].join(' '), d.known.menu ? t.homeDescription : ''].filter(Boolean).join(' ') };
 }
 
+/** The fonts of the first screen, asked for early: the Vietnamese letters too where the first screen uses them. */
+const preload = (lang) =>
+  ['Unbounded-latin', 'Lexend-latin', ...(lang === 'vi' ? ['Unbounded-vietnamese', 'Lexend-vietnamese'] : [])].map((f) => `<link rel="preload" href="${asset(lang, `fonts/${f}.woff2`)}" as="font" type="font/woff2" crossorigin="anonymous">`).join('\n');
+
 /**
- * The whole document. page: { key, file, lang, title, description, notFound }.
+ * The whole document. page: { key, file, lang, notFound }.
  * Every link is relative, so the same output works under https://owner.github.io/repo/ and at a domain root;
  * only 404.html carries <base href="basePath">, because GitHub Pages serves it at any depth.
  */
@@ -132,6 +194,7 @@ export function layout(d, page, body) {
   const { lang } = page;
   const t = S[lang];
   const { site } = d;
+  const { title, description } = headOf(d, page);
   const url = page.notFound ? site.url : pageUrl(site.url, page.file);
   const og = site.url + site.ogImage;
   const entry = PAGES.find((p) => p.key === page.key);
@@ -139,8 +202,7 @@ export function layout(d, page, body) {
     ? ''
     : LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${pageUrl(site.url, entry[l])}">`).join('\n') + `\n<link rel="alternate" hreflang="x-default" href="${pageUrl(site.url, entry.vi)}">`;
   const r = rootOf(lang);
-  const hours = page.key === 'home' || page.key === 'find' ? d.shop.hours.map((x) => ({ days: x.days, open: x.open, close: x.close })) : [];
-  const description = descriptionOf(d, page);
+  const hours = page.key === 'home' ? d.shop.hours.map((x) => ({ days: x.days, open: x.open, close: x.close })) : [];
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
@@ -148,15 +210,15 @@ export function layout(d, page, body) {
 ${page.notFound ? `<base href="${esc(site.basePath)}">\n` : ''}<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="${CSP}">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="color-scheme" content="light dark">
-<title>${esc(page.title)}</title>
+<meta name="color-scheme" content="light">
+<title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 ${page.notFound ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(url)}">\n${alternates}`}
 <meta name="theme-color" content="${esc(site.themeColor)}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="${esc(site.name)}">
+<meta property="og:site_name" content="${esc(shopName(d))}">
 <meta property="og:locale" content="${lang === 'vi' ? 'vi_VN' : 'en_GB'}">
-<meta property="og:title" content="${esc(page.title)}">
+<meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(url)}">
 <meta property="og:image" content="${esc(og)}">
@@ -168,16 +230,47 @@ ${page.notFound ? '<meta name="robots" content="noindex">' : `<link rel="canonic
 <link rel="icon" href="${r}favicon.svg" type="image/svg+xml">
 <link rel="icon" href="${r}favicon-48.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" href="${r}apple-touch-icon.png">
+${preload(lang)}
 <link rel="stylesheet" href="${asset(lang, 'main.css')}">
 <script src="${asset(lang, 'site.js')}"></script>
-${page.notFound ? '' : `<script type="application/ld+json">${safeJson(jsonLd(d, lang))}</script>\n`}${hours.length ? `<script type="application/json" id="hours-data">${safeJson(hours)}</script>\n` : ''}</head>
-<body class="page-${page.key}">
+${page.notFound ? '' : `<script type="application/ld+json">${safeJson(jsonLd(d, page))}</script>\n`}${hours.length ? `<script type="application/json" id="hours-data">${safeJson(hours)}</script>\n` : ''}</head>
+<body class="trang-${page.key}">
 <a class="skip" href="#main">${t.skip}</a>
 ${header(d, page, lang)}
 <main id="main" tabindex="-1">
 ${body}
 </main>
-${footer(d, lang)}
+${footer(d, page, lang)}
+${bar(d, page, lang)}
+</body>
+</html>
+`;
+}
+
+/** A page whose address moved: it leads on at once, and shows a link to those whose browser does not. */
+export function movedPage(d, { lang }) {
+  const t = S[lang];
+  const target = `${href('home', lang)}${d.known.visit ? '#quan' : ''}`;
+  return `<!DOCTYPE html>
+<html lang="${lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="${CSP}">
+<meta http-equiv="refresh" content="0; url=${target}">
+<title>${t.movedTitle} · Oola</title>
+<meta name="description" content="${esc(t.movedBody)}">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="${esc(pageUrl(d.site.url, PAGES[0][lang]))}">
+<link rel="icon" href="${rootOf(lang)}favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="${asset(lang, 'main.css')}">
+</head>
+<body class="trang-moved nen-sua">
+<main class="moved">
+<h1 class="nhom">${t.movedTitle}</h1>
+<p class="than">${t.movedBody}</p>
+<p><a class="nut" href="${target}">${t.movedLink}</a></p>
+</main>
 </body>
 </html>
 `;

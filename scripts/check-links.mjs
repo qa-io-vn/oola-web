@@ -55,7 +55,8 @@ async function check(ref, fromFile, what, baseHref = false) {
 
 const files = (await readdir(dist, { recursive: true })).map((f) => String(f).split(path.sep).join('/'));
 const htmlFiles = files.filter((f) => f.endsWith('.html'));
-if (htmlFiles.length !== 7) problems.push(`expected 7 html pages (3 Vietnamese, 3 English, 404), found ${htmlFiles.length}`);
+if (htmlFiles.length !== 7) problems.push(`expected 7 html pages (2 Vietnamese, 2 English, 404, 2 moved addresses), found ${htmlFiles.length}`);
+let indexable = 0;
 
 for (const f of htmlFiles) {
   const file = path.join(dist, f);
@@ -65,6 +66,8 @@ for (const f of htmlFiles) {
   if (baseTag && f !== '404.html') problems.push(`${f}: <base> is only allowed on 404.html`);
   if (!baseTag && f === '404.html') problems.push('404.html needs <base href> so its links work from any depth');
   const html = raw.replace(/<base [^>]*>/, '');
+  if (!/<meta name="robots" content="noindex">/.test(html)) indexable++;
+  for (const m of html.matchAll(/<meta http-equiv="refresh" content="\d+; url=([^"]+)"/g)) await check(m[1], file, 'refresh');
   for (const m of html.matchAll(/\s(href|src|srcset)="([^"]*)"/g)) {
     if (m[2] === '') problems.push(`${f}: empty ${m[1]}`);
     else await check(m[2], file, m[1], !!baseTag);
@@ -84,12 +87,12 @@ for (const f of files.filter((x) => x.endsWith('.css'))) {
 
 const locs = [...(await readFile(path.join(dist, 'sitemap.xml'), 'utf8')).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 for (const l of locs) await check(l, path.join(dist, 'sitemap.xml'), 'sitemap loc');
-if (locs.length !== htmlFiles.length - 1) problems.push(`sitemap lists ${locs.length} urls but there are ${htmlFiles.length - 1} indexable pages`);
+if (locs.length !== indexable) problems.push(`sitemap lists ${locs.length} urls but there are ${indexable} indexable pages`);
 if (!(await readFile(path.join(dist, 'robots.txt'), 'utf8')).includes(`Sitemap: ${siteUrl}sitemap.xml`)) problems.push('robots.txt does not point at the sitemap');
 
 const wellKnown = new Set(['sitemap.xml', 'robots.txt', '.nojekyll', '404.html', 'CNAME']);
 for (const f of files) {
-  if (wellKnown.has(f) || !path.extname(f) || f.endsWith('.html')) continue;
+  if (wellKnown.has(f) || !path.extname(f) || f.endsWith('.html') || /^assets\/fonts\/OFL-\w+\.txt$/.test(f)) continue; // the licence travels with its font
   if (!referenced.has(f)) problems.push(`orphan file never referenced: ${f}`);
 }
 

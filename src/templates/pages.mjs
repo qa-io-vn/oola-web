@@ -1,212 +1,196 @@
-// The three pages (each in Vietnamese and English) and the 404, in the look of the Oola kit (website.html): the pink
-// hero with ripples and three drawn cups, round plates, pill buttons, the pearl-brown footer. A block whose facts are
-// not in data/*.json yet is left out completely; where the page would otherwise be bare, one calm line says the shop
-// will post it soon. No order button, no cart, no QR: the shop has not chosen how to sell online.
-import { esc, href, filled, text, tx, formatPrice, phoneDigits, featured, nbsp, addressText, artOf, ARTS, soonKind, PAGES, mapsUrl } from './lib.mjs';
-import { art, drink, mark, directions, ext } from './layout.mjs';
-import { S, TAGLINE, KICKER } from './strings.mjs';
+// The home page, the menu and the 404 (each page in Vietnamese and English), laid out as in the brand book's mock-ups
+// (S1-trang-chu, S1-thuc-don). A block whose facts are not in data/*.json is left out completely, so nothing looks
+// missing. No order button, no cart, no payment code: the shop takes no orders on the web.
+import { esc, href, filled, text, tx, formatPrice, phoneDigits, nbsp, addressText, allItems, onShelf, newDishes, addOns, samePrice, columns, dishId, safeJson, asset, PAGES } from './lib.mjs';
+import { art, ring, directions, ext, lineOf } from './layout.mjs';
+import { icon } from './icons.mjs';
+import { S, TAGLINE } from './strings.mjs';
 
-/** The Vietnamese name first, the English one under it (smaller, see main.css), on both languages' pages. */
-function names(it, lang, tag = 'b') {
-  const en = filled(it.en) && it.en !== it.vi ? `<i lang="en">${esc(it.en)}</i>` : '';
-  return `<${tag} class="nm"${lang === 'vi' ? '' : ' lang="vi"'}>${esc(it.vi)}</${tag}>${en}`;
+/** The name in the page's language, the other name under it. */
+function names(it, lang, { tag = 'b', other = true } = {}) {
+  const main = filled(it[lang]) ? it[lang] : it.vi;
+  const mainLang = filled(it[lang]) ? lang : 'vi';
+  const o = lang === 'vi' ? 'en' : 'vi';
+  const second = other && filled(it[o]) && it[o] !== main ? `<small class="en" lang="${o}">${esc(it[o])}</small>` : '';
+  return { main: `<${tag} class="ten"${mainLang !== lang ? ` lang="${mainLang}"` : ''}>${esc(main)}</${tag}>`, second, text: main };
 }
-/** The plate: the drink's drawing, or the small mark when the menu names none. */
-const plate = (d, it, lang, size) => {
-  const k = artOf(d.menu, it);
-  return `<span class="pl" aria-hidden="true">${k ? drink(lang, k, size, { lazy: true }) : mark(lang, Math.round(size * 0.9), { lazy: true })}</span>`;
-};
-function priceHtml(it, lang) {
-  const p = formatPrice(it.price);
-  if (!p) return '';
-  const l = formatPrice(it.priceLarge);
-  return `<p class="price"><span class="amt">${p}</span>${l ? `<small>${S[lang].regular}</small><small class="lg">${S[lang].large} <span class="amt">${l}</span></small>` : ''}</p>`;
-}
-
-/** The opening-hours table (only called when the shop has given its hours). */
-function hoursTable(shop, lang) {
-  const rows = shop.hours.map((r) => `<tr><th scope="row">${esc(r[lang])}</th><td>${esc(r.open)} – ${esc(r.close)}</td></tr>`);
-  if (text(shop.holidays, lang)) rows.push(`<tr><th scope="row">${S[lang].holidays}</th><td>${tx(shop.holidays, lang)}</td></tr>`);
-  return `<table class="hours"><tbody>${rows.join('')}</tbody></table>`;
-}
-/** The "open now / closed" line; filled in by site.js from the hours, hidden until then (and without hours). */
-const hoursStatus = (lang) => `<p class="status" data-hours-status data-open-until="${S[lang].openUntil}" data-closed-opens="${S[lang].closedOpens}" hidden><span class="dot" aria-hidden="true"></span><span data-text></span></p>`;
-
-/** Call, Zalo, Facebook buttons: one per contact the shop has given. */
-function contactButtons(shop, lang, { facebook = false } = {}) {
-  const t = S[lang];
-  const phone = phoneDigits(shop.phone);
-  return [
-    phone ? `<a class="btn o" href="tel:${phone}">${nbsp(`${t.call}: ${shop.phone}`)}</a>` : '',
-    filled(shop.zalo) ? ext(shop.zalo, t.zalo, 'btn o', lang) : '',
-    facebook && filled(shop.facebook) ? ext(shop.facebook, t.facebook, 'btn o', lang) : '',
-  ].filter(Boolean);
-}
-/** The drawn map as the picture of a real Google Maps link (never shown without one: it is a drawing, not the place). */
-function mapLink(d, lang) {
-  const k = d.known;
-  if (!k.maps) return '';
-  return `<a class="map" href="${esc(mapsUrl(d.shop))}" target="_blank" rel="noopener noreferrer">${art(lang, 'ban-do-ve', 600, 400, { alt: S[lang].mapAlt, lazy: true })}<span class="lbl" aria-hidden="true">Google Maps</span></a>`;
-}
-
-/** The facts as a definition list: address, hours, phone, and on the find page parking and seats. */
-function facts(d, lang, { more = false } = {}) {
-  const t = S[lang];
-  const k = d.known;
-  const rows = [];
-  if (k.address) rows.push(`<div><dt>${t.address}</dt><dd>${esc(addressText(d.shop, lang))}</dd></div>`);
-  if (k.hours) rows.push(`<div><dt>${t.hoursTitle}</dt><dd>${hoursTable(d.shop, lang)}</dd></div>`);
-  if (k.phone) rows.push(`<div><dt>${t.phone}</dt><dd><a href="tel:${phoneDigits(d.shop.phone)}">${nbsp(d.shop.phone)}</a></dd></div>`);
-  if (more && k.parking) rows.push(`<div><dt>${t.parking}</dt><dd>${tx(d.shop.parking, lang)}</dd></div>`);
-  if (more && k.seating) rows.push(`<div><dt>${t.seating}</dt><dd>${tx(d.shop.seating, lang)}</dd></div>`);
-  return rows.length ? `<dl>${rows.join('')}</dl>` : '';
-}
-
-/** The calm "posted soon" stamp, with the kit's five drawn cups under it when there is nothing else to look at. */
-function soon(lang, line, { cups = true } = {}) {
-  return `<div class="soon">${mark(lang, 72)}<p>${esc(line)}</p></div>${cups ? `<ul class="cups" aria-hidden="true">${ARTS.map((k) => `<li>${drink(lang, k, 72, { lazy: true })}</li>`).join('')}</ul>` : ''}`;
-}
-
-/** The kicker and the tagline: Vietnamese first and larger, English under it at most 3/4 of the size (main.css). */
-const kicker = (lang) => `<p class="kick">${KICKER[lang]}</p>`;
+/** "Mới": a label in the shape of the tag. "Nên thử": the shop's own star. */
+const newMark = (lang) => `<span class="nhan-giot">${S[lang].isNew}</span>`;
+const starMark = (lang) => `<span class="sao">${icon('star', 'bt-sao')}<span class="sr-only">${S[lang].star}</span></span>`;
+/** U+202F, a narrow space that never breaks, keeps the star on the line of the last word. */
+const marks = (it, lang) => `${it.star ? `\u202f${starMark(lang)}` : ''}${it.new ? ` ${newMark(lang)}` : ''}`;
 
 // ---------- home ----------
-function home(d, lang) {
+/** The two rings of the big name show pearls and soursop at first when the menu has them, else its first two cores. */
+function ringCores(d) {
+  const seen = new Set();
+  const all = allItems(d.menu).filter((i) => i.core && !seen.has(i.core) && seen.add(i.core));
+  const first = ['tran-chau', 'mang-cau'].map((c) => all.find((i) => i.core === c)).filter(Boolean);
+  const start = [...first, ...all.filter((i) => !first.includes(i))].slice(0, 2);
+  // what a tap on a ring shows next: the new and the starred dishes, then the start again
+  const more = all.filter((i) => (i.star || i.new) && !start.includes(i));
+  return { start, list: [...start, ...more] };
+}
+
+function hero(d, lang) {
   const t = S[lang];
   const k = d.known;
-  const cta = [k.menu ? `<a class="btn k" href="${href('menu', lang)}">${t.seeMenu}</a>` : '', directions(d, lang, 'btn ok')].filter(Boolean);
-  const hero = `<section class="hero" aria-labelledby="hero-title"><div class="w hero-in">
-  <div class="hero-text">
-    ${kicker(lang)}
-    <h1 id="hero-title"><span class="h-vi" lang="vi">${TAGLINE.vi}</span><span class="h-en" lang="en">${TAGLINE.en}</span></h1>
-    ${k.intro ? tx(d.shop.intro, lang, 'p', 'intro') : ''}
-    ${cta.length ? `<div class="cta">${cta.join('')}</div>` : ''}
-    ${k.hours ? hoursStatus(lang) : ''}
-  </div>
-  <div class="art" aria-hidden="true"><span class="blob"></span>${['trasua', 'traicay', 'matcha'].map((x, i) => `<span class="d d${i}">${drink(lang, x, 140)}</span>`).join('')}<i class="pe p1"></i><i class="pe p2"></i><i class="pe p3"></i></div>
+  const groups = d.menu.categories.filter((c) => c.items.length && !c.addOn).slice(0, 3).map((c) => text(c, lang).toLowerCase());
+  const kinds = groups.length ? `${groups.join(', ').replace(/^./, (c) => c.toUpperCase())}.` : '';
+  const lines = [esc(lineOf(d, lang)), esc(kinds)].filter(Boolean);
+  const buttons = [
+    k.menu ? `<a class="nut" href="${href('menu', lang)}">${t.seeMenu}</a>` : '',
+    k.maps ? directions(d, lang, 'nut phu') : k.fresh ? `<a class="nut phu" href="#mon-moi">${t.fresh}</a>` : '',
+  ].filter(Boolean);
+  const { start, list } = ringCores(d);
+  const label = (it) => { const p = formatPrice(it.price); return `${names(it, lang).text}${p ? `, ${p}` : ''}`; };
+  const data = list.length > 2 ? `<script type="application/json" id="ring-data">${safeJson(list.map((it) => ({ src: asset(lang, `art/ruot-${it.core}.svg`), text: label(it) })))}</script>` : '';
+  return `<section class="dautien nen-sua" aria-labelledby="reo"><div class="hop">
+  <div class="loi"><h1 class="reo" id="reo">${TAGLINE[lang].join('<br>')}</h1></div>
+  ${lines.length || buttons.length ? `<div class="moi">${lines.length ? `<p class="than">${lines.join('<br>')}</p>` : ''}${buttons.length ? `<p class="nuts">${buttons.join('')}</p>` : ''}</div>` : ''}
+  <div class="oola"${data ? ` data-rings data-labels="${esc(t.ringButton.join('|'))}"` : ''}>${start.map((it, i) => art(lang, `ruot-${it.core}`, 100, 100, { cls: `ruot r${i + 1}`, lazy: false })).join('')}${art(lang, 'vong-oola', 718, 320, { cls: 'net', alt: t.ringsAlt, lazy: false })}</div>
+  ${data ? `<p class="nho homnay" data-ring-text aria-live="polite">${t.ringHint}</p>${data}` : ''}
 </div></section>`;
-
-  const out = [hero];
-  const sk = soonKind(k);
-  if (sk) out.push(`<section class="s soon-s" aria-label="${t.nav.menu} · ${t.nav.find}"><div class="w">${soon(lang, t.soon[sk], { cups: !k.featured })}</div></section>`);
-
-  if (k.featured) {
-    out.push(`<section class="s" aria-labelledby="fav-title"><div class="w">
-  <h2 id="fav-title">${t.favTitle}</h2>
-  <ul class="sig">${featured(d.menu).map((it) => `<li class="dish">${plate(d, it, lang, 76)}${names(it, lang, 'h3')}${priceHtml(it, lang)}</li>`).join('')}</ul>
-  <p class="more"><a class="btn o" href="${href('menu', lang)}">${t.seeMenu}</a></p>
-</div></section>`);
-  }
-
-  if (k.options) out.push(mixSection(d, lang));
-
-  if (k.about) {
-    const o = d.menu.options;
-    const story = text(d.shop.story, lang);
-    const storyLang = lang === 'en' && !filled(d.shop.story?.en) ? ' lang="vi"' : '';
-    const paras = story ? story.split(/\n\s*\n/).map((p) => `<p${storyLang}>${esc(p.trim())}</p>`).join('') : '';
-    const vals = [];
-    if (o.sugar.length || o.ice.length) vals.push(`<li><span class="dot" aria-hidden="true"><i></i><i></i></span><h3>${t.v1[0]}</h3><p>${t.v1[1]}</p></li>`);
-    if (k.brewedDaily) vals.push(`<li><span class="dot" aria-hidden="true"><i></i><i></i></span><h3>${t.v2[0]}</h3><p>${t.v2[1]}</p></li>`);
-    if (k.seating) vals.push(`<li><span class="dot" aria-hidden="true"><i></i><i></i></span><h3>${t.v3[0]}</h3><p>${t.v3[1]} ${tx(d.shop.seating, lang)}</p></li>`);
-    out.push(`<section class="s" aria-labelledby="about-title"><div class="w">
-  <h2 id="about-title">${t.aboutTitle}</h2>
-  ${paras ? `<div class="story">${paras}</div>` : ''}
-  ${vals.length ? `<ul class="vals vals-${vals.length}">${vals.join('')}</ul>` : ''}
-</div></section>`);
-  }
-
-  if (k.visit) {
-    const btns = [directions(d, lang, 'btn p'), ...contactButtons(d.shop, lang).filter((b) => !b.includes('tel:'))].filter(Boolean);
-    out.push(`<section class="s visit" aria-labelledby="visit-title"><div class="w"><div class="info${k.maps ? '' : ' solo'}">
-  <div class="card"><h2 id="visit-title">${t.visitTitle}</h2>${k.hours ? hoursStatus(lang) : ''}${facts(d, lang)}${btns.length ? `<div class="btns">${btns.join('')}</div>` : ''}</div>
-  ${mapLink(d, lang)}
-</div></div></section>`);
-  }
-  return out.join('\n');
 }
 
-/** "Pha theo ý bạn": the shop's own sugar, ice and size levels, only the ones it has given. */
-function mixSection(d, lang) {
+/** "Trà gì nào?": five drawn cups on a shelf, each leading to its place on the menu. */
+function shelf(d, lang) {
   const t = S[lang];
-  const o = d.menu.options;
-  const all = o.sugar.length && o.ice.length && o.size.length;
-  const group = (title, list) => (list.length ? `<div><h3>${title}</h3><ul class="chips">${list.join('')}</ul></div>` : '');
-  const pair = (x) => `<li>${tx(x, lang)}</li>`;
-  return `<section class="s mix" aria-labelledby="mix-title"><div class="w mix-in">
-  <div><h2 id="mix-title">${t.mixTitle}</h2>${all ? `<p class="sub">${t.mixSub}</p>` : ''}</div>
-  <div class="opt">${group(t.sugar, o.sugar.map((x) => `<li>${x}%</li>`))}${group(t.ice, o.ice.map(pair))}${group(t.size, o.size.map(pair))}</div>
+  return `<section class="ke nen-trang" aria-labelledby="ke-t"><div class="hop"><h2 class="nhom" id="ke-t">${t.shelfTitle}</h2>
+  <ul class="hang">${onShelf(d.menu).map((it) => {
+    const n = names(it, lang, { tag: 'span' });
+    return `<li><a href="${href('menu', lang)}#${dishId(it)}"><span class="ly">${art(lang, `ly-${it.cup}`, 300, 520)}</span>${n.main}${formatPrice(it.price) ? `<b class="gia">${formatPrice(it.price)}</b>` : ''}</a></li>`;
+  }).join('')}</ul>
 </div></section>`;
 }
 
-/** The page title block of the inner pages. */
-const pageHead = (title, extra = '') => `<div class="w page-h"><h1>${title}</h1>${extra}</div>`;
+/** The new dishes: big white rings on the raspberry ground. */
+function fresh(d, lang) {
+  const t = S[lang];
+  return `<section class="moira nen-hong" id="mon-moi" aria-labelledby="moi-t"><div class="hop"><h2 class="nhom" id="moi-t">${t.freshTitle}</h2>
+  <ul class="ba">${newDishes(d.menu).map((it) => {
+    const n = names(it, lang, { tag: 'h3' });
+    return `<li>${ring(lang, it.core)}<div>${newMark(lang)}${n.main}${n.second}${tx(it.desc, lang, 'p', 'nho')}${formatPrice(it.price) ? `<b class="gia">${formatPrice(it.price)}</b>` : ''}</div></li>`;
+  }).join('')}</ul>
+</div></section>`;
+}
+
+/** "Ngọt bao nhiêu là vừa?": only once the shop has given its sugar levels. A pearl core marks the middle one. */
+function sweet(d, lang) {
+  const t = S[lang];
+  const levels = d.menu.options.sugar;
+  const mid = levels[Math.floor(levels.length / 2)];
+  return `<section class="ngot nen-hong" aria-labelledby="ngot-t"><div class="hop"><h2 class="nhom" id="ngot-t">${t.sweetTitle}</h2>
+  <ul class="nam">${levels.map((x) => `<li><span class="tron">${x === mid && levels.length > 2 ? art(lang, 'ruot-tran-chau', 100, 100, { alt: String(x) }) : x}</span>${t.sweetWords[x] ? `<p>${t.sweetWords[x]}</p>` : ''}</li>`).join('')}</ul>
+</div></section>`;
+}
+
+function toppings(d, lang) {
+  const t = S[lang];
+  const { items } = addOns(d.menu);
+  const same = samePrice(items);
+  return `<section class="khay them nen-sua" id="topping" aria-labelledby="them-t"><div class="hop">
+  <div class="tranh">${art(lang, 'ly-o-long-sen-vang', 300, 520, { cls: 'sau' })}${art(lang, 'ly-tran-chau', 300, 520, { cls: 'truoc' })}</div>
+  <div><h2 class="nhom" id="them-t">${t.toppingTitle}</h2>${same ? `<p class="than">${t.toppingSame(formatPrice(same))}</p>` : ''}
+  <ul class="sau-vong">${items.map((it) => { const n = names(it, lang, { tag: 'span' }); return `<li>${ring(lang, it.core)}<span>${n.main}${n.second}${!same && it.price ? `<b class="gia">+${formatPrice(it.price)}</b>` : ''}</span></li>`; }).join('')}</ul></div>
+</div></section>`;
+}
+
+function tray(lang) {
+  const t = S[lang];
+  return `<section class="khay nen-trang" id="hai-ly" aria-labelledby="khay-t"><div class="hop"><div class="tranh">${art(lang, 'khay-quai', 464, 508, { alt: t.trayAlt })}</div><div><h2 class="nhom" id="khay-t">${t.trayTitle}</h2><p class="than">${t.trayText}</p></div></div></section>`;
+}
+
+/** Where the shop is. While only the area is known it says just that; each further fact brings its own line. */
+function place(d, lang) {
+  const t = S[lang];
+  const { shop, known: k } = d;
+  const phone = phoneDigits(shop.phone);
+  const row = (name, body) => `<li>${icon(name)}<span>${body}</span></li>`;
+  const rows = [
+    k.address ? row('place', esc(addressText(shop, lang))) : '',
+    ...shop.hours.map((r) => row('clock', `${t.open} ${esc(r.open)} – ${esc(r.close)}${shop.hours.length > 1 || r.days.length < 7 ? ` <small>${esc(r[lang])}</small>` : ''}`)),
+    k.hours && k.holidays ? row('clock', `${t.holidays}: ${tx(shop.holidays, lang)}`) : '',
+    phone ? row('phone', `<a href="tel:${phone}">${nbsp(shop.phone)}</a>`) : '',
+    k.zalo ? row('chat', ext(shop.zalo, t.zalo, '', lang)) : '',
+    k.parking ? row('ride', tx(shop.parking, lang)) : '',
+    k.seating ? row('seat', tx(shop.seating, lang)) : '',
+  ].filter(Boolean);
+  const title = k.place || !k.area ? t.placeTitle : t.areaTitle(text(shop.area, lang));
+  const status = k.hours ? `<p class="status" data-hours-status data-open-until="${t.openUntil}" data-closed-opens="${t.closedOpens}" hidden><span class="dot" aria-hidden="true"></span><span data-text></span></p>` : '';
+  const button = k.maps ? directions(d, lang, 'nut') : k.menu ? `<a class="nut" href="${href('menu', lang)}">${t.seeMenu}</a>` : '';
+  return `<section class="quan nen-dem" id="quan" aria-labelledby="quan-t">${art(lang, 'vet-ly-dem', 640, 640, { cls: 'vet' })}<div class="hop"><h2 class="nhom" id="quan-t">${esc(title)}</h2>${status}
+  ${rows.length ? `<ul class="ds">${rows.join('')}</ul>` : k.line ? `<p class="than">${esc(lineOf(d, lang))}</p>` : ''}
+  ${button ? `<p class="nuts">${button}</p>` : ''}
+  <svg class="ghim" viewBox="0 0 200 200" width="104" height="104" aria-hidden="true" focusable="false"><path fill="currentColor" d="M0 100A100 100 0 0 1 200 100V187A13 13 0 0 1 187 200H100A100 100 0 0 1 0 100ZM43 100A57 57 0 1 0 157 100A57 57 0 1 0 43 100Z"/></svg>
+</div></section>`;
+}
+
+function home(d, lang) {
+  const k = d.known;
+  return [
+    hero(d, lang),
+    k.shelf ? shelf(d, lang) : '',
+    k.fresh ? fresh(d, lang) : '',
+    k.sugar ? sweet(d, lang) : '',
+    k.toppings ? toppings(d, lang) : '',
+    k.tray ? tray(lang) : '',
+    k.visit ? place(d, lang) : '',
+  ].filter(Boolean).join('\n');
+}
 
 // ---------- menu ----------
+/** Five rings in a row, the filled ones up to the level: the sugar and ice scale of the brand book. */
+const levels = (label, list) => `<li><span class="nhan">${label}</span><span class="muc">${list.map((x) => `<span>${x}%</span>`).join('')}</span></li>`;
+
+function group(d, c, side, lang) {
+  const t = S[lang];
+  const sizes = d.menu.sizes && c.items.some((i) => i.priceLarge) ? d.menu.sizes : null;
+  const other = names(c, lang).second ? names(c, lang, { tag: 'span' }) : null;
+  const title = text(c, lang);
+  const sub = filled(c.sub) && lang === 'vi' ? esc(c.sub) : '';
+  const rows = c.items.map((it) => {
+    const n = names(it, lang);
+    const price = (p) => (formatPrice(p) ? `${c.addOn ? '+' : ''}${formatPrice(p)}` : '');
+    const cells = sizes ? `<span class="gia">${price(it.price)}</span><span class="gia">${price(it.priceLarge)}</span>` : price(it.price) ? `<span class="gia">${price(it.price)}</span>` : '';
+    return `<li class="dong" id="${dishId(it)}">${ring(lang, it.core)}<div class="chu"><p class="tl">${n.main}${marks(it, lang)}</p>${n.second}${tx(it.desc, lang, 'p', 'nho')}</div>${cells}</li>`;
+  });
+  return `<section class="n ${side}${sizes ? ' hai-co' : ''}" id="${esc(c.id)}" aria-labelledby="${esc(c.id)}-t"><h2 class="nhom" id="${esc(c.id)}-t"${lang === 'en' && !filled(c.en) ? ' lang="vi"' : ''}>${esc(title)}</h2>${sub ? `<p class="en">${sub}</p>` : other && title.toLowerCase() !== String(lang === 'vi' ? c.en : c.vi).toLowerCase() ? `<p class="en" lang="${lang === 'vi' ? 'en' : 'vi'}">${esc(lang === 'vi' ? c.en : c.vi)}</p>` : ''}
+${sizes ? `<p class="dau-gia" aria-hidden="true">${sizes.map((s) => tx(s, lang)).join('')}</p>` : ''}<ul>${rows.join('\n')}</ul></section>`;
+}
+
 function menu(d, lang) {
   const t = S[lang];
-  if (!d.known.menu) return `${pageHead(t.menuTitle)}<div class="w menu-soon">${soon(lang, t.soon.menu)}</div>`;
-  const o = d.menu.options;
-  const legendParts = [
-    o.sugar.length ? `${t.sugar}: ${o.sugar.map((x) => `${x}%`).join(' · ')}` : '',
-    o.ice.length ? `${t.ice}: ${o.ice.map((x) => text(x, lang)).map(esc).join(' · ')}` : '',
-    o.size.length ? `${t.size}: ${o.size.map((x) => text(x, lang)).map(esc).join(' · ')}` : '',
-  ].filter(Boolean);
-  const legend = legendParts.length ? `<p class="legend"><b>${t.yourWay}</b> ${legendParts.join('; ')}.</p>` : '';
-  const cats = d.menu.categories.filter((c) => c.items.length);
-  const side = cats.length > 1 ? `<nav class="side" aria-label="${t.menuGroups}">${cats.map((c) => `<a href="#${esc(c.id)}">${tx({ vi: c.vi, en: c.en }, lang)}</a>`).join('')}</nav>` : '';
-  const body = cats
-    .map((c) => {
-      const id = `${esc(c.id)}-h`;
-      const other = lang === 'vi' ? c.en : c.vi;
-      const main = text({ vi: c.vi, en: c.en }, lang);
-      return `<section class="cat" id="${esc(c.id)}" aria-labelledby="${id}"><h2 id="${id}">${tx({ vi: c.vi, en: c.en }, lang)}${filled(other) && other !== main ? ` <span class="alt-t" lang="${lang === 'vi' ? 'en' : 'vi'}">${esc(other)}</span>` : ''}</h2>
-<ul class="rows">${c.items.map((it) => `<li class="row" data-item>${plate(d, it, lang, 40)}<div class="nmw">${names(it, lang)}${tx(it.desc, lang, 'span', 'desc')}</div>${priceHtml(it, lang)}</li>`).join('')}</ul></section>`;
-    })
-    .join('\n');
-  const tops = d.known.toppings
-    ? `<section class="tops" aria-labelledby="tops-h"><h2 id="tops-h">${t.toppings}</h2><ul>${d.menu.toppings.map((x) => `<li>${names(x, lang)}${formatPrice(x.price) ? ` <span class="amt">+${formatPrice(x.price)}</span>` : ''}</li>`).join('')}</ul></section>`
-    : '';
-  return `${pageHead(t.menuTitle, tx(d.menu.note, lang, 'p', 'sub note'))}<div class="w">${legend}<div class="menu-l${side ? '' : ' one'}">${side}<div>${body}${tops}</div></div></div>`;
-}
-
-// ---------- find us ----------
-function find(d, lang) {
-  const t = S[lang];
   const k = d.known;
-  const head = pageHead(t.findTitle, `<p class="sub">${t.findLead}</p>`);
-  if (!k.find) return `${head}<div class="w find-soon">${soon(lang, t.soon.place)}</div>`;
-  const buttons = [directions(d, lang, 'btn p', t.mapsButton), ...contactButtons(d.shop, lang, { facebook: true })].filter(Boolean);
-  const pic = k.maps ? mapLink(d, lang) : `<div class="find-art" aria-hidden="true">${art(lang, 'lockup-stacked', 240, 274)}</div>`;
-  return `${head}<div class="w find">
-  ${pic}
-  <div class="card">${k.hours ? hoursStatus(lang) : ''}${facts(d, lang, { more: true })}${buttons.length ? `<div class="btns">${buttons.join('')}</div>` : ''}</div>
-</div>`;
+  const title = `<h1 class="reo">${t.menuTitle.join('<br>')}</h1>`;
+  if (!k.menu) return `<section class="dautd nen-sua"><div class="hop">${title}<p class="than">${t.soonMenu}</p></div>${ring(lang, 'sua', { lazy: false, cls: 'to' })}</section>`;
+  const cats = d.menu.categories.filter((c) => c.items.length);
+  const sides = columns(cats);
+  const lemon = cats.some((c) => c.items.some((i) => i.core === 'chanh-vang')) ? 'chanh-vang' : cats.flatMap((c) => c.items).find((i) => i.core)?.core;
+  const o = d.menu.options;
+  const legend = [k.star ? `<span>${icon('star', 'bt-sao')} ${t.star}</span>` : '', allItems(d.menu).some((i) => i.new) ? `<span>${newMark(lang)} ${t.fresh}</span>` : ''].filter(Boolean).join('');
+  const chips = cats.length > 1 ? `<nav class="chips" aria-label="${t.menuGroups}">${cats.map((c) => `<a class="nut phu" href="#${esc(c.id)}">${tx(c, lang)}</a>`).join('')}</nav>` : '';
+  return `<section class="dautd nen-sua">${ring(lang, lemon, { lazy: false, cls: 'to' })}<div class="hop">${title}${k.line ? `<p class="than">${esc(lineOf(d, lang))}</p>` : ''}${legend ? `<p class="chu-giai">${legend}</p>` : ''}${chips}</div></section>
+<div class="td nen-trang"><div class="hop cot">
+${cats.map((c, i) => group(d, c, sides[i], lang)).join('\n')}
+${k.options ? `<section class="ngotda" aria-labelledby="muc-t"><h2 class="nhom" id="muc-t">${t.levelsTitle}</h2><ul>${o.sugar.length ? levels(t.sugar, o.sugar) : ''}${o.ice.length ? levels(t.ice, o.ice) : ''}</ul></section>` : ''}
+${tx(d.menu.note, lang, 'p', 'chan ghi-chu')}
+</div></div>`;
 }
 
-const RENDER = { home, menu, find };
+const RENDER = { home, menu };
 
-/** Every page to build: { key, lang, file, title, description, render }. */
-export const PAGE_LIST = PAGES.flatMap((p) =>
-  ['vi', 'en'].map((lang) => ({
-    key: p.key,
-    lang,
-    file: p[lang],
-    title: p.key === 'home' ? `Oola · ${TAGLINE[lang]} · ${KICKER[lang]}` : `${S[lang].nav[p.key]} · Oola`,
-    description: S[lang].descriptions[p.key],
-    render: (d) => RENDER[p.key](d, lang),
-  })),
-);
+/** Every page to build: { key, lang, file, render }. */
+export const PAGE_LIST = PAGES.flatMap((p) => ['vi', 'en'].map((lang) => ({ key: p.key, lang, file: p[lang], render: (d) => RENDER[p.key](d, lang) })));
 
-/** 404: Vietnamese with an English line, links that work from any depth thanks to <base>. */
+/** 404: an empty ring. Vietnamese with an English line; its links work from any depth thanks to <base>. */
 export function notFound() {
-  const vi = S.vi;
-  const en = S.en;
-  return `<div class="w nf">
-  <img src="assets/art/mark.svg" width="120" height="120" alt="">
-  <h1>${vi.notFoundTitle}</h1>
-  <p>${vi.notFoundBody}</p>
-  <p class="en" lang="en">${en.notFoundTitle}. ${en.notFoundBody}</p>
-  <div class="cta"><a class="btn p" href="index.html">${vi.nav.home}</a><a class="btn o" href="en/index.html" lang="en">English</a></div>
-</div>`;
+  const { vi, en } = S;
+  return `<section class="trong nen-sua"><div class="hop">
+  <span class="vong rong to" aria-hidden="true"></span>
+  <h1 class="nhom">${vi.notFoundTitle}</h1>
+  <p class="than">${vi.notFoundBody}</p>
+  <p class="nho" lang="en">${en.notFoundTitle} ${en.notFoundBody}</p>
+  <p class="nuts"><a class="nut" href="index.html">${vi.home}</a><a class="nut phu" href="thuc-don.html">${vi.menu}</a></p>
+</div></section>`;
 }
