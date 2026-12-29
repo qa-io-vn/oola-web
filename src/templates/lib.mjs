@@ -57,6 +57,22 @@ export const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** The address in `lang` (a plain text, or a { vi, en } pair); '' while it is not given. */
 export const addressText = (shop, lang) => text(shop.address, lang);
 
+export const shortAddress = (shop, lang) => {
+  const street = addressText(shop, lang).split(',')[0].trim();
+  if (!street) return '';
+  const area = text(shop.area, lang);
+  return [street, street.includes(area) ? '' : area].filter(Boolean).join(', ');
+};
+
+export const wholeWeekHours = (shop) => (shop.hours.length === 1 && new Set(shop.hours[0].days).size === 7 ? shop.hours[0] : null);
+const CAPITALISED_PLAIN_WORD = /^\p{Lu}\p{Ll}+(?![\p{L}\p{N}])/u;
+const ENGLISH_DAY_OR_MONTH = /^(mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i;
+const keepsItsCapital = (label, lang) => !CAPITALISED_PLAIN_WORD.test(label) || (lang === 'en' && ENGLISH_DAY_OR_MONTH.test(label));
+export const midSentence = (label, lang) => {
+  const words = String(label).trim();
+  return keepsItsCapital(words, lang) ? words : words.charAt(0).toLocaleLowerCase(lang) + words.slice(1);
+};
+
 /** Directions: the shop's own Google Maps link, else a Maps search for the address, else null (no button at all). */
 export function mapsUrl(shop) {
   if (filled(shop.mapsLink)) return shop.mapsLink;
@@ -98,20 +114,42 @@ export const onShelf = (menu) => allItems(menu).filter((i) => i.shelf === true).
 export const newDishes = (menu) => allItems(menu).filter((i) => i.new === true).slice(0, 3);
 /** The group of things to add to a cup (marked "addOn"), or null. */
 export const addOns = (menu) => menu.categories.find((c) => c.addOn === true && c.items.length) || null;
+const withoutToppings = (menu) => menu.categories.filter((c) => c.addOn !== true).flatMap((c) => c.items);
+export const dishesWithoutToppings = (menu) => withoutToppings(menu).length;
+export const dishOfDayChoices = (menu) => withoutToppings(menu).filter((i) => filled(i.core));
+export const dishShownWithoutScript = (choices) => choices.find((i) => i.star === true) ?? choices[0] ?? null;
+const CLOSING_SHELF_CUPS = 3;
+export function closingShelfDishes(menu) {
+  const seenCups = new Set();
+  const standing = allItems(menu).filter((i) => filled(i.cup) && filled(i.core) && !seenCups.has(i.cup) && seenCups.add(i.cup));
+  if (standing.length <= CLOSING_SHELF_CUPS) return standing;
+  const lastIndex = standing.length - 1;
+  return Array.from({ length: CLOSING_SHELF_CUPS }, (_, n) => standing[Math.round((n * lastIndex) / (CLOSING_SHELF_CUPS - 1))]);
+}
 /** The one price that every dish of a list has, or null. */
 export const samePrice = (items) => (items.length && items.every((i) => i.price && i.price === items[0].price) ? items[0].price : null);
 
+const ROW_WITH_INGREDIENTS = 95;
+const ROW_WITH_NAME_ONLY = 78;
+const GROUP_HEAD_AND_GAP = 133;
+const groupHeight = (c) => c.items.reduce((sum, i) => sum + (i.desc ? ROW_WITH_INGREDIENTS : ROW_WITH_NAME_ONLY), GROUP_HEAD_AND_GAP);
 /**
- * Two columns on a wide screen: each group goes to the column that is shorter so far, so the order of the page stays
- * the order of the menu. Returns 'l' or 'r' per group.
+ * Two columns on a wide screen: the first groups stand in the left column, the rest in the right one, cut where the two
+ * columns end nearest to each other, so the menu reads down the left column and then down the right. Returns 'l' or
+ * 'r' per group.
  */
 export function columns(cats) {
-  const h = { l: 0, r: 0 };
-  return cats.map((c) => {
-    const side = h.l <= h.r ? 'l' : 'r';
-    h[side] += c.items.reduce((s, i) => s + (i.desc ? 104 : 84), 150);
-    return side;
+  const heights = cats.map(groupHeight);
+  const whole = heights.reduce((sum, h) => sum + h, 0);
+  let inLeft = cats.length;
+  let left = 0;
+  let nearest = Infinity;
+  heights.slice(0, -1).forEach((h, i) => {
+    left += h;
+    const apart = Math.abs(whole - 2 * left);
+    if (apart < nearest) [nearest, inLeft] = [apart, i + 1];
   });
+  return cats.map((_, i) => (i < inLeft ? 'l' : 'r'));
 }
 
 /**
@@ -140,6 +178,7 @@ export function known(shop, menu) {
     sugar: menu.options.sugar.length > 0,
     ice: menu.options.ice.length > 0,
     star: allItems(menu).some((i) => i.star === true),
+    dishOfDay: dishOfDayChoices(menu).length > 0,
   };
   // the parts of the page built from those facts
   k.place = k.address || k.hours || k.phone || k.maps || k.zalo || k.facebook || k.parking || k.seating;
@@ -147,6 +186,30 @@ export function known(shop, menu) {
   k.options = k.sugar || k.ice;
   return k;
 }
+
+const NARROW_ANSWER_LINE = 17;
+const WIDE_ANSWER_LINE = 26;
+const balancedHalves = (words) => {
+  const lengthOf = (list) => list.join(' ').length;
+  let cut = 1;
+  for (let i = 2; i < words.length; i++) if (Math.max(lengthOf(words.slice(0, i)), lengthOf(words.slice(i))) < Math.max(lengthOf(words.slice(0, cut)), lengthOf(words.slice(cut)))) cut = i;
+  return [words.slice(0, cut), words.slice(cut)];
+};
+const shortLines = (phrase, longest) => {
+  const words = phrase.split(' ');
+  if (phrase.length <= longest || words.length < 2) return [phrase];
+  return balancedHalves(words).flatMap((half) => shortLines(half.join(' '), longest));
+};
+export function answerLines(answer, longest = NARROW_ANSWER_LINE) {
+  const lines = [];
+  for (const phrase of String(answer).trim().split(/(?<=[.,!?…])\s+/)) {
+    const last = lines.at(-1);
+    if (last !== undefined && `${last} ${phrase}`.length <= longest) lines[lines.length - 1] = `${last} ${phrase}`;
+    else lines.push(...shortLines(phrase, longest));
+  }
+  return lines;
+}
+export const answerRows = (answer) => answerLines(answer, WIDE_ANSWER_LINE).map((row) => answerLines(row, NARROW_ANSWER_LINE));
 
 /** Text for a phone number: escaped, spaces non-breaking (so it never wraps). */
 export const nbsp = (s) => esc(s).replace(/ /g, '&nbsp;');

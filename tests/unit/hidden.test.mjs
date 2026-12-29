@@ -29,6 +29,7 @@ const HOURS = { hours: [{ days: [0, 1, 2, 3, 4, 5, 6], vi: 'Mỗi ngày', en: 'E
 const HOME = {
   menuButton: /<p class="nuts"><a class="nut" href="(thuc-don|menu)\.html">/,
   directions: /class="nut( phu)?" href="https:\/\/(maps\.app|www\.google)/,
+  dishOfDay: /id="mon-cua-ngay"/,
   shelf: /id="ke-t"/,
   fresh: /id="mon-moi"/,
   sweet: /id="ngot-t"/,
@@ -41,6 +42,7 @@ const HOME = {
   zalo: /zalo\.me/,
   facebook: /facebook\.com/,
   phoneBar: /<nav class="day"[\s\S]*href="tel:/,
+  closingShelf: /class="ke-cuoi /,
 };
 
 // condition (one fact given) -> the parts of the home page that must appear; all others must not
@@ -52,7 +54,7 @@ const TABLE = [
   ['mapsLink', { mapsLink: 'https://maps.app.goo.gl/thu123' }, {}, ['directions', 'place']],
   ['phone', { phone: '0900 000 000' }, {}, ['place', 'facts', 'legal', 'phoneBar']],
   ['zalo', { zalo: 'https://zalo.me/0900000000' }, {}, ['place', 'facts', 'zalo']],
-  ['facebook', { facebook: 'https://www.facebook.com/thu' }, {}, ['place', 'facebook']],
+  ['facebook', { facebook: 'https://www.facebook.com/thu' }, {}, ['place', 'facts', 'facebook']],
   ['legalName', { legalName: 'Hộ kinh doanh Thử' }, {}, ['legal']],
   ['hours', HOURS, {}, ['place', 'facts', 'status']],
   ['parking', { parking: 'Gửi xe thử' }, {}, ['place', 'facts']],
@@ -60,9 +62,11 @@ const TABLE = [
   ['holidays without hours', { holidays: 'Tết' }, {}, []],
   ['tray', { tray: true }, {}, ['tray']],
   ['tray false', { tray: false }, {}, []],
-  ['a dish', {}, group({}), ['menuButton']],
-  ['a dish on the shelf', {}, group({ shelf: true, cup: 'tran-chau' }), ['menuButton', 'shelf']],
-  ['a new dish', {}, group({ new: true }), ['menuButton', 'fresh']],
+  ['a dish', {}, group({}), ['menuButton', 'dishOfDay']],
+  ['a dish without a ring core', {}, group({ core: null }), ['menuButton']],
+  ['a dish on the shelf', {}, group({ shelf: true, cup: 'tran-chau' }), ['menuButton', 'dishOfDay', 'shelf', 'closingShelf']],
+  ['a dish with a drawn cup, not on the shelf', {}, group({ cup: 'tran-chau' }), ['menuButton', 'dishOfDay', 'closingShelf']],
+  ['a new dish', {}, group({ new: true }), ['menuButton', 'dishOfDay', 'fresh']],
   ['toppings', {}, group({}, { addOn: true }), ['menuButton', 'toppings']],
   ['sugar levels', {}, { options: { sugar: [0, 50, 100], ice: [] } }, ['sweet']],
   ['ice levels only', {}, { options: { sugar: [], ice: [0, 50, 100] } }, []],
@@ -81,17 +85,32 @@ describe('decision table: parts of the home page shown for each single fact', ()
   }
 });
 
-describe('the block "where": a statement while only the area is known, a list once there is more', () => {
-  test('only the area: "Quán ở Khu Thử." and no list', () => {
+const answerOf = (html, id) => (html.match(new RegExp(`<h2 class="dap[^"]*" id="${id}">([\\s\\S]*?)</h2>`)) || ['', ''])[1].replace(/<[^>]+>/g, '');
+const callOf = (html, id) => (html.match(new RegExp(`<p class="goi">([^<]+)</p><h2 class="dap[^"]*" id="${id}">`)) || ['', ''])[1];
+
+describe('the block "where": the answer names the area once it is known, a list once there is more', () => {
+  test('only the area: “Quán ở đâu nhỉ?”, "Quán ở Khu Thử." and no list', () => {
     const html = render({ area: 'Khu Thử' })['index.html'];
-    assert.match(html, /id="quan-t">Quán ở Khu Thử\.<\/h2>/);
+    assert.equal(callOf(html, 'quan-t'), '“Quán ở đâu nhỉ?”');
+    assert.equal(answerOf(html, 'quan-t'), 'Quán ở Khu Thử.');
     assert.doesNotMatch(html, /class="ds"/);
+    assert.equal(answerOf(render({ area: 'Khu Thử' })['en/index.html'], 'quan-t'), 'Oola is in Khu Thử.');
   });
-  test('with an address: "Quán ở đâu?" and the address; a link in the footer, the header and the block', () => {
+  test('with an address: the same answer and the address under it; a link in the header and in the footer', () => {
     const html = render({ area: 'Khu Thử', address: { vi: 'Số 1 Đường Thử', en: '1 Test Street' } })['index.html'];
-    assert.match(html, /id="quan-t">Quán ở đâu\?<\/h2>/);
-    assert.match(html, /<span>Số 1 Đường Thử<\/span>/);
+    assert.equal(answerOf(html, 'quan-t'), 'Quán ở Khu Thử.');
+    assert.match(html, /<ul class="ds"><li><svg [^>]*>[\s\S]*?<\/svg><span>Số 1 Đường Thử<\/span><\/li><\/ul>/);
     assert.equal((html.match(/href="#quan"/g) || []).length, 2);
+  });
+  test('a fact but no area: the answer names no place it was not given', () => {
+    const pages = render({ phone: '0900 000 000' });
+    assert.equal(answerOf(pages['index.html'], 'quan-t'), 'Oola ở đây!');
+    assert.equal(answerOf(pages['en/index.html'], 'quan-t'), 'Oola is right here!');
+  });
+  test('every fact brings one row, in the order address, hours, phone, Zalo, Facebook, parking, seating', () => {
+    const html = render({ address: 'Số 1 Đường Thử', ...HOURS, phone: '0900 000 000', zalo: 'https://zalo.me/0900000000', facebook: 'https://www.facebook.com/thu', parking: 'Gửi xe thử', seating: 'Mười chỗ thử' })['index.html'];
+    const rows = [...html.match(/<ul class="ds">[\s\S]*?<\/ul>/)[0].matchAll(/<li><svg [^>]*>[\s\S]*?<\/svg><span>([\s\S]*?)<\/span><\/li>/g)].map((m) => m[1].replace(/<span class="sr-only">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' '));
+    assert.deepEqual(rows, ['Số 1 Đường Thử', 'Mở cửa 08:00 – 22:00', '0900 000 000', 'Nhắn Zalo', 'Facebook của quán', 'Gửi xe thử', 'Mười chỗ thử']);
   });
   test('one row for every day needs no day names; two rows do', () => {
     assert.doesNotMatch(render(HOURS)['index.html'], /Mỗi ngày/);
@@ -146,6 +165,24 @@ describe('decision table: the menu page', () => {
       assert.equal(/class="chu-giai"[^\n]*Món mới/.test(html), fresh);
     });
   }
+  test('the legend is a list with one entry for each mark; its sample of the label "new" is not read out before the words that explain it', () => {
+    const html = render({}, group({ star: true, new: true }))['thuc-don.html'];
+    assert.match(html, /<ul class="chu-giai"><li><svg class="bt-sao"[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg> Nên thử<\/li><li><span class="nhan-giot" aria-hidden="true">Mới<\/span> Món mới<\/li><\/ul>/);
+    assert.match(render({}, group({ new: true }))['en/menu.html'], /<ul class="chu-giai"><li><span class="nhan-giot" aria-hidden="true">New<\/span> New drinks<\/li><\/ul>/);
+    assert.doesNotMatch(render({}, group({}))['thuc-don.html'], /chu-giai/);
+    assert.match(render({}, group({ new: true }))['thuc-don.html'], /<b class="ten">Ly Thử<\/b> <span class="nhan-giot">Mới<\/span>/, 'on the row of the dish the label itself is read');
+  });
+  test('the number of dishes is said from two dishes up; one dish gets the sentence without a number, in the answer of the menu and on the button of the shelf', () => {
+    const dishes = (n) => ({ categories: [{ id: 'tra', vi: 'Trà thử', en: 'Test tea', items: Array.from({ length: n }, (_, i) => ({ vi: `Ly ${i + 1}`, en: `Drink ${i + 1}`, price: 30000, core: 'sua', cup: 'tran-chau', shelf: true })) }, { id: 't', vi: 'Topping', addOn: true, items: [{ vi: 'A', price: 5000 }, { vi: 'B', price: 5000 }] }] });
+    const answer = (html) => html.match(/<h1 class="goi-dap" id="thuc-don-t">[\s\S]*?<span class="dap">([\s\S]*?)<\/span><\/h1>/)[1].replace(/<[^>]+>/g, '');
+    const shelfButton = (html) => html.match(/<section class="ke [\s\S]*?<p class="nuts"><a class="nut phu" href="[^"]+">([^<]+)<\/a><\/p>/)[1];
+    const [one, two] = [render({}, dishes(1)), render({}, dishes(2))];
+    assert.deepEqual([answer(one['thuc-don.html']), answer(one['en/menu.html'])], ['Mời bạn chọn.', 'Take your pick.']);
+    assert.deepEqual([shelfButton(one['index.html']), shelfButton(one['en/index.html'])], ['Xem thực đơn', 'See the menu']);
+    assert.deepEqual([answer(two['thuc-don.html']), answer(two['en/menu.html'])], ['2 món, mời bạn chọn.', '2 drinks and snacks. Take your pick.']);
+    assert.deepEqual([shelfButton(two['index.html']), shelfButton(two['en/index.html'])], ['Xem cả 2 món', 'See all 2 drinks and snacks']);
+    for (const html of Object.values(one)) assert.doesNotMatch(html.replace(/<script[\s\S]*?<\/script>/g, ''), /\b1 (món|drinks)\b/);
+  });
   test('sizes: two prices and their heading only with a large price; one price otherwise', () => {
     const sizes = [{ vi: 'Ly vừa', en: 'Regular' }, { vi: 'Ly lớn', en: 'Large' }];
     const one = render({}, { ...group({}), sizes })['thuc-don.html'];
@@ -183,17 +220,115 @@ describe('decision table: the menu page', () => {
   });
 });
 
-describe('toppings on the home page: one sentence when all cost the same, else a price each', () => {
+describe('toppings on the home page: one sentence and one price tag when all cost the same, else a price each', () => {
   const two = (a, b) => ({ categories: [{ id: 't', vi: 'Topping', addOn: true, items: [{ vi: 'A', price: a }, { vi: 'B', price: b }] }] });
   test('same price', () => {
     const html = render({}, two(10000, 10000))['index.html'];
-    assert.match(html, /Topping nào cũng 10\.000đ\./);
-    assert.doesNotMatch(html, /\+10\.000đ/);
+    assert.equal(callOf(html, 'them-t'), '“Thêm gì vào ly?”');
+    assert.equal(answerOf(html, 'them-t'), 'Topping nào cũng 10.000đ.');
+    assert.deepEqual(html.match(/[^>]*\+10\.000đ/g), ['+10.000đ']);
+    assert.match(html, /<span class="the-gia">\+10\.000đ<\/span><\/div>/);
+    assert.doesNotMatch(html.match(/<ul class="la-o">[\s\S]*?<\/ul>/)[0], /class="gia"/);
+    assert.equal(answerOf(render({}, two(10000, 10000))['en/index.html'], 'them-t'), 'Every topping is 10.000đ.');
   });
   test('two prices', () => {
     const html = render({}, two(10000, 12000))['index.html'];
-    assert.doesNotMatch(html, /Topping nào cũng/);
-    assert.match(html, /\+10\.000đ[\s\S]*\+12\.000đ/);
+    assert.equal(answerOf(html, 'them-t'), 'Thêm topping nhé.');
+    assert.doesNotMatch(html, /Topping nào cũng|class="the-gia"/);
+    assert.match(html, /<b class="gia">\+10\.000đ<\/b>[\s\S]*<b class="gia">\+12\.000đ<\/b>/);
+    assert.equal(answerOf(render({}, two(10000, 12000))['en/index.html'], 'them-t'), 'Add a topping.');
+  });
+  test('a topping without a price: no sentence about a price, no tag', () => {
+    const html = render({}, two(10000, null))['index.html'];
+    assert.equal(answerOf(html, 'them-t'), 'Thêm topping nhé.');
+    assert.doesNotMatch(html, /class="the-gia"/);
+  });
+  test('the tiles take the charcoal, the lamp amber and the copper in turn', () => {
+    const six = { categories: [{ id: 't', vi: 'Topping', addOn: true, items: Array.from({ length: 7 }, (_, i) => ({ vi: `T${i}`, price: 10000 })) }] };
+    assert.deepEqual([...render({}, six)['index.html'].matchAll(/<li class="o-la (o-[a-z]+)">/g)].map((m) => m[1]), ['o-dem', 'o-den', 'o-dong', 'o-den', 'o-dong', 'o-dem', 'o-dem']);
+  });
+});
+
+describe('the dish of the day: there with one dish that has a ring core, a button only when there is another to show', () => {
+  const dishes = (...items) => ({ categories: [{ id: 'tra', vi: 'Trà thử', en: 'Test tea', items: items.map((item, i) => ({ vi: `Ly Thử ${i + 1}`, en: `Test Drink ${i + 1}`, price: 30000 + i * 1000, core: 'sua', ...item })) }, { id: 't', vi: 'Topping', addOn: true, items: [{ vi: 'Trân châu thử', price: 10000, core: 'tran-chau' }] }] });
+  const choicesIn = (html) => JSON.parse(html.match(/<script type="application\/json" id="dish-data">([\s\S]*?)<\/script>/)[1]);
+  test('no dish with a core outside the toppings: no block, no data, no button', () => {
+    for (const html of Object.values(render({}, dishes({ core: null }, { core: null })))) assert.doesNotMatch(html, /mon-cua-ngay|dish-data|data-dish|doi-mon|<template|<button/);
+  });
+  test('one dish: it stands in the O; nothing to change it for, so no button, no room kept for one, no data', () => {
+    const pages = render({}, dishes({}));
+    const html = pages['index.html'];
+    assert.equal(callOf(html, 'mon-ngay-t'), '“Chưa biết chọn gì?”');
+    assert.equal(answerOf(html, 'mon-ngay-t'), 'Món của ngày đây!');
+    assert.match(html, /<div class="oola-lon"><img class="ruot" src="assets\/art\/ruot-sua\.svg"/);
+    assert.match(html, /<a href="thuc-don\.html#mon-ly-thu-1" data-dish-link>Ly Thử 1<\/a><\/p><p class="gia" data-dish-price>30\.000đ<\/p>/);
+    for (const [file, words] of [['index.html', S.vi.dishButton], ['en/index.html', S.en.dishButton]]) {
+      assert.doesNotMatch(pages[file], /dish-data|data-dish-of-day|data-dish-change|doi-mon|<template|<button/, file);
+      assert.equal(pages[file].includes(words), false, file);
+    }
+  });
+  test('several dishes: the data holds each one in the order of the menu, never a topping, never a dish without a core', () => {
+    const pages = render({}, dishes({}, { core: null }, { core: 'xoai', desc: { vi: 'Xoài thử', en: 'Test mango' } }, { en: null }));
+    const html = pages['index.html'];
+    for (const [file, words] of [['index.html', 'Đổi món khác'], ['en/index.html', 'Show another pick']]) {
+      assert.match(pages[file], /<div class="oola-lon" data-dish-of-day>/, file);
+      assert.match(pages[file], new RegExp(`<p class="nuts" data-dish-change><template><button class="nut doi-mon" type="button"><svg [^>]*aria-hidden="true"[^>]*>(<path [^>]+/>)+</svg>${words}</button></template></p>`), file);
+      assert.equal(pages[file].split(words).length - 1, 1, `${file}: the words stand on the button alone`);
+    }
+    assert.deepEqual(choicesIn(html), [
+      { core: 'assets/art/ruot-sua.svg', href: 'thuc-don.html#mon-ly-thu-1', name: 'Ly Thử 1', price: '30.000đ', made: '' },
+      { core: 'assets/art/ruot-xoai.svg', href: 'thuc-don.html#mon-ly-thu-3', name: 'Ly Thử 3', price: '32.000đ', made: 'Xoài thử' },
+      { core: 'assets/art/ruot-sua.svg', href: 'thuc-don.html#mon-ly-thu-4', name: 'Ly Thử 4', price: '33.000đ', made: '' },
+    ]);
+    assert.deepEqual(choicesIn(pages['en/index.html']), [
+      { core: '../assets/art/ruot-sua.svg', href: 'menu.html#mon-ly-thu-1', name: 'Test Drink 1', other: 'Ly Thử 1', price: '30.000đ', made: '' },
+      { core: '../assets/art/ruot-xoai.svg', href: 'menu.html#mon-ly-thu-3', name: 'Test Drink 3', other: 'Ly Thử 3', price: '32.000đ', made: 'Test mango' },
+      { core: '../assets/art/ruot-sua.svg', href: 'menu.html#mon-ly-thu-4', name: 'Ly Thử 4', nameLang: 'vi', price: '33.000đ', made: '' },
+    ]);
+  });
+  test('without the script: the first dish the shop stars, else the first dish', () => {
+    assert.match(render({}, dishes({}, { star: true }, { star: true }))['index.html'], /data-dish-link>Ly Thử 2<\/a>/);
+    assert.match(render({}, dishes({}, {}, {}))['index.html'], /data-dish-link>Ly Thử 1<\/a>/);
+    assert.match(render({}, dishes({ core: null, star: true }, {}, {}))['index.html'], /data-dish-link>Ly Thử 2<\/a>/);
+  });
+});
+
+describe('a new dish on its line: its cup and its core when they are drawn, either one alone, else an empty ring; its name always at the same place', () => {
+  const fresh = (item) => render({}, group({ new: true, ...item }))['index.html'].match(/<section class="moira [\s\S]*?<\/section>/)[0];
+  const onTheLine = (html) => html.match(/<span class="san">([\s\S]*?)<\/span><div class="chu">/)[1];
+  const rows = [
+    ['a cup and a core', { cup: 'tran-chau' }, /^<img class="ly" src="assets\/art\/ly-tran-chau\.svg" width="300" height="520" alt=""[^>]*><img class="ruot" src="assets\/art\/ruot-sua\.svg" width="100" height="100" alt=""[^>]*>$/],
+    ['a core alone', {}, /^<img class="ruot" src="assets\/art\/ruot-sua\.svg" width="100" height="100" alt=""[^>]*>$/],
+    ['a cup alone', { cup: 'tran-chau', core: null }, /^<img class="ly" src="assets\/art\/ly-tran-chau\.svg" width="300" height="520" alt=""[^>]*>$/],
+    ['neither', { core: null }, /^<span class="vong rong"><\/span>$/],
+    ['a place-holder for both', { core: '[RUỘT]', cup: '[LY]' }, /^<span class="vong rong"><\/span>$/],
+  ];
+  for (const [name, item, drawn] of rows) {
+    test(name, () => {
+      const html = fresh(item);
+      assert.match(onTheLine(html), drawn);
+      assert.equal((html.match(/<span class="san">/g) || []).length, 1);
+      assert.match(html, /<div class="chu"><span class="nhan-giot">Mới<\/span><h3 class="ten">Ly Thử<\/h3><b class="gia">30\.000đ<\/b><\/div>/);
+    });
+  }
+});
+
+describe('the closing shelf above the footer: up to three different drawn cups, on every page that has a menu', () => {
+  const cups = (...names) => ({ categories: [{ id: 'tra', vi: 'Trà thử', items: names.map((cup, i) => ({ vi: `Ly ${i}`, price: 30000, core: 'sua', cup })) }] });
+  const shelfCups = (html) => [...(html.match(/<div class="ke-cuoi [\s\S]*?<\/div>/) || [''])[0].matchAll(/art\/ly-([a-z-]+)\.svg/g)].map((m) => m[1]);
+  test('none without a drawn cup; the first, the middle and the last of many; the same cup never twice', () => {
+    assert.deepEqual(shelfCups(render({}, cups(null, null))['index.html']), []);
+    assert.deepEqual(shelfCups(render({}, cups('tran-chau', 'tran-chau'))['index.html']), ['tran-chau']);
+    assert.deepEqual(shelfCups(render({}, cups('tran-chau', 'matcha-xoai', 'o-long-le-chi', 'o-long-sen-vang', 'cacao-kem-man'))['thuc-don.html']), ['tran-chau', 'o-long-le-chi', 'cacao-kem-man']);
+  });
+  test('it is decoration: hidden as a whole from a screen reader, no picture with a name, nothing to press', () => {
+    for (const html of Object.values(render({}, cups('tran-chau', 'matcha-xoai')))) {
+      const shelf = html.match(/<div class="ke-cuoi [\s\S]*?<\/div>/)[0];
+      assert.match(shelf, /^<div class="ke-cuoi nen-sua" aria-hidden="true"><ul class="hop">/);
+      assert.equal((shelf.match(/<img /g) || []).length, 4);
+      assert.equal((shelf.match(/ alt=""/g) || []).length, 4);
+      assert.doesNotMatch(shelf, /<a\b|<button|tabindex|href=/);
+    }
   });
 });
 

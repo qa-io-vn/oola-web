@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { esc, safeJson, PAGES, LANGS, href, asset, rootOf, pageUrl, mapsUrl, phoneDigits, filled, text, nbsp, addressText } from './lib.mjs';
+import { esc, safeJson, PAGES, LANGS, href, asset, rootOf, pageUrl, mapsUrl, phoneDigits, filled, text, nbsp, addressText, closingShelfDishes } from './lib.mjs';
 import { ROOT, svgSize } from './data.mjs';
 import { S, TAGLINE } from './strings.mjs';
 import { icon } from './icons.mjs';
@@ -18,11 +18,15 @@ export const CSP = [
 ].join('; ');
 
 /** An <img> of a drawing in src/art/. Decorative unless `alt` is given; lazy unless it is on the first screen. */
-export const art = (lang, name, w, h, { alt = '', cls = '', lazy = true } = {}) =>
-  `<img${cls ? ` class="${cls}"` : ''} src="${asset(lang, `art/${name}.svg`)}" width="${w}" height="${h}" alt="${esc(alt)}"${lazy ? ' loading="lazy"' : ''} decoding="async">`;
-/** A ring with its core (what is in the cup); an empty ring when the dish names no core. */
+export const art = (lang, name, w, h, { alt = '', cls = '', lazy = true, largestPaint = false } = {}) =>
+  `<img${cls ? ` class="${cls}"` : ''} src="${asset(lang, `art/${name}.svg`)}" width="${w}" height="${h}" alt="${esc(alt)}"${lazy ? ' loading="lazy"' : ''}${largestPaint ? ' fetchpriority="high"' : ' decoding="async"'}>`;
+export const artSize = (name) => svgSize(path.join(ROOT, 'src', 'art', `${name}.svg`));
+/** A ring core with its ink outline (what is in the cup); an empty ring when the dish names no core. */
 export const ring = (lang, core, { lazy = true, cls = '' } = {}) =>
   `<span class="vong${core ? '' : ' rong'}${cls ? ` ${cls}` : ''}">${core ? art(lang, `ruot-${core}`, 100, 100, { lazy }) : ''}</span>`;
+const drawnOnShelf = (lang, dish) =>
+  `${filled(dish.cup) ? art(lang, `ly-${dish.cup}`, 300, 520, { cls: 'ly' }) : ''}${filled(dish.core) ? art(lang, `ruot-${dish.core}`, 100, 100, { cls: 'ruot' }) : ''}`;
+export const standing = (lang, dish) => `<span class="san">${drawnOnShelf(lang, dish) || '<span class="vong rong"></span>'}</span>`;
 
 /**
  * The logo. It is taken from ONE folder, src/logo/: logo.svg (on light grounds), logo-dem.svg (on the dark footer) and
@@ -36,7 +40,7 @@ export function logo(lang, file, alt) {
 }
 
 /** "Oola Ecopark" once the area is known, as at the head of the shop's own menu; else the name alone. */
-export const shopName = (d) => [d.site.name, text(d.shop.area, 'vi')].filter(Boolean).join(' ');
+export const shopName = (d, lang) => [d.site.name, text(d.shop.area, lang)].filter(Boolean).join(' ');
 /** The shop's own description with a full stop: "Trà ô long đậm vị." ('' while it is not given). */
 export const lineOf = (d, lang) => { const s = text(d.shop.line, lang); return s ? `${s.replace(/[.!?]$/, '')}.` : ''; };
 
@@ -67,7 +71,7 @@ export function jsonLd(d, page) {
   const out = {
     '@context': 'https://schema.org',
     '@type': 'FoodEstablishment',
-    name: shopName(d),
+    name: shopName(d, lang),
     slogan: TAGLINE[lang].join(' '),
     url: pageUrl(site.url, PAGES[0][lang]),
     image: site.url + site.ogImage,
@@ -160,13 +164,14 @@ function footer(d, page, lang) {
     k.facebook ? `<li>${ext(shop.facebook, 'Facebook', '', lang)}</li>` : '',
     `<li><a href="${href(page.notFound ? 'home' : page.key, lang, other)}" hreflang="${other}" lang="${other}">${S[other].langName}</a></li>`,
   ].join('');
-  return `<footer class="chantrang nen-dem">
-  <div class="hop">
+  const closing = closingShelfDishes(d.menu);
+  return `<footer class="chantrang">${closing.length ? `\n  <div class="ke-cuoi nen-sua" aria-hidden="true"><ul class="hop">${closing.map((dish) => `<li>${standing(lang, dish)}</li>`).join('')}</ul></div>` : ''}
+  <div class="chan-nen nen-dem"><div class="hop">
     <div>${logo(lang, 'logo-dem', 'Oola')}
-      <p class="chan">${[esc(shopName(d)), k.line ? esc(text(shop.line, lang)) : ''].filter(Boolean).join(' · ')}</p>${legal.length ? `\n      <p class="chan phap-ly">${legal.join(' · ')}</p>` : ''}
+      <p class="chan">${[esc(shopName(d, lang)), k.line ? esc(text(shop.line, lang)) : ''].filter(Boolean).join(' · ')}</p>${legal.length ? `\n      <p class="chan phap-ly">${legal.join(' · ')}</p>` : ''}
     </div>
     <nav aria-label="${t.footerNav}"><ul class="lk">${links}</ul></nav>
-  </div>
+  </div></div>
 </footer>`;
 }
 const tx = (shop, lang) => esc(addressText(shop, lang));
@@ -176,14 +181,17 @@ export function headOf(d, page) {
   const t = S[page.lang];
   const line = text(d.shop.line, page.lang);
   if (page.notFound) return { title: `${t.notFoundTitle.replace(/\.$/, '')} · Oola`, description: t.notFoundBody };
-  if (page.key === 'menu') return { title: `${t.menu} · ${shopName(d)}`, description: d.known.menu ? t.menuDescription : t.soonMenu };
-  const title = `${shopName(d)} · ${line || TAGLINE[page.lang].join(' ')}`;
-  return { title, description: [`${shopName(d)}:`, lineOf(d, page.lang) || TAGLINE[page.lang].join(' '), d.known.menu ? t.homeDescription : ''].filter(Boolean).join(' ') };
+  const name = shopName(d, page.lang);
+  if (page.key === 'menu') return { title: `${t.menu} · ${name}`, description: d.known.menu ? t.menuDescription : t.soonMenu };
+  const title = `${name} · ${line || TAGLINE[page.lang].join(' ')}`;
+  return { title, description: [`${name}:`, lineOf(d, page.lang) || TAGLINE[page.lang].join(' '), d.known.menu ? t.homeDescription : ''].filter(Boolean).join(' ') };
 }
 
 /** The fonts of the first screen, asked for early: the Vietnamese letters too where the first screen uses them. */
-const preload = (lang) =>
-  ['Philosopher-latin', 'Lexend-latin', ...(lang === 'vi' ? ['Philosopher-vietnamese', 'Lexend-vietnamese'] : [])].map((f) => `<link rel="preload" href="${asset(lang, `fonts/${f}.woff2`)}" as="font" type="font/woff2" crossorigin="anonymous">`).join('\n');
+const preload = (lang, families) =>
+  families.flatMap((family) => [`${family}-latin`, ...(lang === 'vi' ? [`${family}-vietnamese`] : [])]).map((f) => `<link rel="preload" href="${asset(lang, `fonts/${f}.woff2`)}" as="font" type="font/woff2" crossorigin="anonymous">`).join('\n');
+const FIRST_SCREEN_FONTS = ['Philosopher', 'Lexend'];
+const HANDWRITING = 'PatrickHand';
 
 /**
  * The whole document. page: { key, file, lang, notFound }.
@@ -216,7 +224,7 @@ ${page.notFound ? `<base href="${esc(site.basePath)}">\n` : ''}<meta name="viewp
 ${page.notFound ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(url)}">\n${alternates}`}
 <meta name="theme-color" content="${esc(site.themeColor)}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="${esc(shopName(d))}">
+<meta property="og:site_name" content="${esc(shopName(d, lang))}">
 <meta property="og:locale" content="${lang === 'vi' ? 'vi_VN' : 'en_GB'}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
@@ -230,7 +238,7 @@ ${page.notFound ? '<meta name="robots" content="noindex">' : `<link rel="canonic
 <link rel="icon" href="${r}favicon.svg" type="image/svg+xml">
 <link rel="icon" href="${r}favicon-48.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" href="${r}apple-touch-icon.png">
-${preload(lang)}
+${preload(lang, page.notFound ? FIRST_SCREEN_FONTS : [...FIRST_SCREEN_FONTS, HANDWRITING])}
 <link rel="stylesheet" href="${asset(lang, 'main.css')}">
 <script src="${asset(lang, 'site.js')}"></script>
 ${page.notFound ? '' : `<script type="application/ld+json">${safeJson(jsonLd(d, page))}</script>\n`}${hours.length ? `<script type="application/json" id="hours-data">${safeJson(hours)}</script>\n` : ''}</head>

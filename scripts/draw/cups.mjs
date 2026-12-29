@@ -1,7 +1,7 @@
 // The cups, seen from the front with the eye a little above the rim (so the ring of the lid shows). Unit: millimetre;
 // the bottom of the cup is y = 0, its middle x = 0. The cup, the lid and the straw are the brand book's; what is in
 // the cup follows the ingredients of the shop's menu.
-import { circle, oval, path, box, clip, g, put, poly, pearl, cube, dice, straw, copperStraw, f } from './lib.mjs';
+import { circle, oval, path, box, clip, g, put, poly, pearl, cube, dice, straw, dippedStrawD, copperStraw, inkBehind, f } from './lib.mjs';
 import { jasmine, lotus, lychee, lycheePeeled, riceGrain, barley, puff, palmSeed, pineapple, pineappleBit } from './cores.mjs';
 
 const K = 0.15; // how flat a circle looks from the side
@@ -27,6 +27,7 @@ const waves = (y, n, h) => {
   for (let i = 0; i < n; i++) o += `A${f(b / 2)} ${f(h)} 0 0 ${i % 2} ${f(-w + b * (i + 1))} ${f(y)}`;
   return `${o}V10Z`;
 };
+const LID_EDGE = `M-48 ${H}A48 7.2 0 0 1 48 ${H}V${H + 2.6}A48 7.2 0 0 1 -48 ${H + 2.6}Z`;
 const lid = (inside, light) => {
   const i = 28;
   return (
@@ -75,8 +76,11 @@ export const CUPS = {
     [[-28, -96, 20], [-12, -92, 50], [4, -97, 10], [21, -92, 35], [33, -98, 60], [-20, -101, 5], [13, -102, 40]].map(([x, y, q]) => put(x, y, 1, box(-1.7, -1.7, 3.4, 3.4, 0.6, 'muoiDam') + box(-1.7, -1.7, 2.7, 2.7, 0.5, 'muoi'), q)).join('')],
 };
 
-export function cup(key) {
+const STRAW = [0, H + 0.8, 8.5, H - 62, 12];
+
+export function cup(key, { ink = 0 } = {}) {
   const [, k, light, [inLid, inLidLight], inside, showStraw] = CUPS[key];
+  const edge = (d) => (ink ? inkBehind(d, ink) : '');
   const top = H + 12; // the surface of the drink
   const w = half(top) - 2.2;
   let drink = box(-60, H - 9, 120, S.H + 12, 0, 'ly') + box(-60, top, 120, S.H, 0, k) + oval(0, top, w, w * K, k);
@@ -87,5 +91,6 @@ export function cup(key) {
   const shade = path(poly([[half(H) * 0.74, H], [60, H], [60, 10], [half(0) * 0.66, 10]]), 'nau', 0.1);
   const a = half(H + 26) * 0.78;
   const b = half(-20) * 0.78;
-  return path(body(H, bottom), 'lyDam') + clip(body(H + 1, bottom - 0.4, 2.2), drink) + clip(body(H, bottom), shade) + straw(-b, -20, -a, H + 24, 4.6, 'trang', 0.5) + lid(inLid, inLidLight) + copperStraw(0, H + 0.8, 8.5, H - 62, 12);
+  const strawInLid = ink ? edge(dippedStrawD(...STRAW, '')) + copperStraw(...STRAW, dippedStrawD(...STRAW)) : copperStraw(...STRAW);
+  return edge(body(H, bottom)) + path(body(H, bottom), 'lyDam') + clip(body(H + 1, bottom - 0.4, 2.2), drink) + clip(body(H, bottom), shade) + straw(-b, -20, -a, H + 24, 4.6, 'trang', 0.5) + edge(LID_EDGE) + lid(inLid, inLidLight) + strawInLid;
 }

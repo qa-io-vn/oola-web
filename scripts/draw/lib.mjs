@@ -1,9 +1,10 @@
 // The pen of the Oola drawings (from the brand book): exact circles, a straw cut at a slant, a drop. Every thing has
-// three shades (plain, light, dark), no outline, no face. Used by cores.mjs, cups.mjs and draw.mjs.
+// three shades (plain, light, dark), no face. An ink outline is an option of the cores and the cups (inkBehind, inkRing), on
+// for the files ruot-*.svg and ly-*.svg; the big name and the logo have none. Used by cores.mjs, cups.mjs and draw.mjs.
 export const P = {
   // the brand
   dong: '#9A4E1E', dongDam: '#75380F', dongSang: '#C27A45', sua: '#F7ECDD', trang: '#FFFFFF', nau: '#2B2724',
-  ly: '#FBF5EC', lyDam: '#E4D3BD',
+  ly: '#FBF5EC', lyDam: '#E4D3BD', giay: '#EDB26B', giaySang: '#F8D79A', giayDam: '#D8913F',
   // pearls
   tran: '#34161F', tranSang: '#5C2F3A', gao: '#C98B45', gaoSang: '#E3B06B', ngoc: '#E3CFCB', ngocSang: '#FFFFFF',
   // milk teas: brown (ts), oolong (ol), black (ht), roasted (rn), amber (hp)
@@ -43,6 +44,14 @@ export const P = {
   ga: '#E0913C', gaSang: '#F2B468', gaDam: '#B4621F', heo: '#9E3526', heoSang: '#C65640', heoDam: '#6F1F18', dia: '#FBE9D2', diaDam: '#EBCFAC',
   hd: '#33292B', hdSang: '#F5EDE4', muoi: '#FFFFFF', muoiDam: '#D9C2AC',
 };
+const luminance = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+export const contrast = (a, b) => {
+  const [dark, light] = [luminance(P[a]), luminance(P[b])].sort((x, y) => x - y);
+  return (light + 0.05) / (dark + 0.05);
+};
 export const f = (n) => +n.toFixed(1);
 const fine = (n) => +n.toFixed(2);
 export const RAD = Math.PI / 180;
@@ -63,6 +72,8 @@ export const circle = (x, y, r, k, op) => `<circle cx="${f(x)}" cy="${f(y)}" r="
 export const oval = (x, y, a, b, k, op) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(a)}" ry="${f(b)}" ${c(k, op)}/>`;
 export const path = (p, k, op) => `<path ${c(k, op)} d="${p}"/>`;
 export const line = (p, k, w) => `<path fill="none" stroke="${P[k]}" stroke-width="${f(w)}" stroke-linecap="round" stroke-linejoin="round" d="${p}"/>`;
+export const inkBehind = (d, shown) => `<path fill="none" stroke="${P.nau}" stroke-width="${f(shown * 2)}" stroke-linejoin="round" d="${d}"/>`;
+export const inkRing = (r, w) => `<circle cx="0" cy="0" r="${f(r)}" fill="none" stroke="${P.nau}" stroke-width="${f(w)}"/>`;
 export const box = (x, y, w, h, r, k, op) => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}"${r ? ` rx="${f(r)}"` : ''} ${c(k, op)}/>`;
 export const clip = (shape, body) => {
   const id = `${name}-${++n}`;
@@ -74,7 +85,7 @@ export const put = (x, y, s, body, q = 0) => g(`translate(${f(x)} ${f(y)})${q ? 
 export const polar = (r, a, x = 0, y = 0) => [x + r * Math.cos(a * RAD), y + r * Math.sin(a * RAD)];
 
 /** A polygon with round corners: [[x, y, r], ...] */
-export const poly = (pts) => {
+export const poly = (pts, end = 'Z') => {
   let o = '';
   pts.forEach((p, i) => {
     const a = pts[(i + pts.length - 1) % pts.length];
@@ -88,28 +99,31 @@ export const poly = (pts) => {
     const [s, e] = [go(a), go(b)];
     o += `${i ? 'L' : 'M'}${fine(s[0])} ${fine(s[1])}${r ? `Q${fine(p[0])} ${fine(p[1])} ${fine(e[0])} ${fine(e[1])}` : ''}`;
   });
-  return `${o}Z`;
+  return `${o}${end}`;
 };
 
-/** A straw from (x1,y1) up to (x2,y2), w wide, its top cut at a slant like the l of the logo. */
-export const strawD = (x1, y1, x2, y2, w, r = w * 0.17, cut = 0.55) => {
+const strawCorners = (x1, y1, x2, y2, w, r, cut, dipped) => {
   const L = Math.hypot(x2 - x1, y2 - y1);
   const u = [(x2 - x1) / L, (y2 - y1) / L];
   const v = [-u[1], u[0]];
   const h = w / 2;
   const q = (s, t, rr) => [x1 + u[0] * s + v[0] * t, y1 + u[1] * s + v[1] * t, rr];
-  return poly([q(0, -h, r), q(L - w * cut, -h, r), q(L, h, r * 0.8), q(0, h, r)]);
+  const foot = (t) => (dipped ? q((-t * v[1]) / u[1], t, 0) : q(0, t, r));
+  return [foot(-h), q(L - w * cut, -h, r), q(L, h, r * 0.8), foot(h)];
 };
+/** A straw from (x1,y1) up to (x2,y2), w wide, its top cut at a slant like the l of the logo. */
+export const strawD = (x1, y1, x2, y2, w, r = w * 0.17, cut = 0.55) => poly(strawCorners(x1, y1, x2, y2, w, r, cut, false));
+export const dippedStrawD = (x1, y1, x2, y2, w, end = 'Z', r = w * 0.17, cut = 0.55) => poly(strawCorners(x1, y1, x2, y2, w, r, cut, true), end);
 export const straw = (x1, y1, x2, y2, w, k = 'dong', op) => path(strawD(x1, y1, x2, y2, w), k, op);
 /** The copper straw with its streak of light. */
-export const copperStraw = (x1, y1, x2, y2, w) => {
+export const copperStraw = (x1, y1, x2, y2, w, shape = strawD(x1, y1, x2, y2, w)) => {
   const L = Math.hypot(x2 - x1, y2 - y1);
   const u = [(x2 - x1) / L, (y2 - y1) / L];
   const v = [-u[1], u[0]];
   const p = (s, t) => [x1 + u[0] * s + v[0] * t, y1 + u[1] * s + v[1] * t];
   const a = p(w * 0.3, -w * 0.2);
   const b = p(L - w * 0.75, -w * 0.2);
-  return straw(x1, y1, x2, y2, w) + straw(a[0], a[1], b[0], b[1], w * 0.2, 'dongSang');
+  return path(shape, 'dong') + straw(a[0], a[1], b[0], b[1], w * 0.2, 'dongSang');
 };
 
 /** A pearl: dark (oolong), golden (roasted rice) or white. */

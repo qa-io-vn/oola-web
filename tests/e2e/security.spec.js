@@ -1,6 +1,7 @@
 // Security and privacy of the built site. ISTQB: static analysis of the output (CSP, no inline code, no third-party
 // hosts, no secrets, no place-holder, no form) and dynamic checks (no request off the site, no cookie, no storage).
 import { readFile, readdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,13 +60,16 @@ test.describe('static checks on the built output', () => {
   }
 
   test('no trackers, analytics, outside fonts or CDNs in the source; the fonts are our own files with their licence', async () => {
-    const files = execFileSync('git', ['ls-files', 'src', 'scripts', 'data'], { cwd: root, encoding: 'utf8' }).split('\n').filter((f) => /\.(m?js|css|json|svg)$/.test(f));
+    const trackedOrNew = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'src', 'scripts', 'data'], { cwd: root, encoding: 'utf8' }).split('\n');
+    const files = trackedOrNew.filter((f) => /\.(m?js|css|json|svg)$/.test(f) && existsSync(path.join(root, f)));
     expect(files.length).toBeGreaterThan(60);
     for (const f of files) expect(await readFile(path.join(root, f), 'utf8'), f).not.toMatch(/googletagmanager|google-analytics|gtag\(|fbq\(|facebook\.net|hotjar|clarity\.ms|fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr|unpkg\.com|cdnjs|@import/i);
     const css = await readFile(path.join(root, 'src', 'css', 'main.css'), 'utf8');
     for (const [, u] of css.matchAll(/url\("([^"]+)"\)/g)) expect(u).toMatch(/^fonts\/[A-Za-z]+-(latin|vietnamese)\.woff2$/);
     const fonts = (await listed(path.join(root, 'dist', 'assets', 'fonts'))).sort();
-    expect(fonts).toEqual(['Lexend-latin.woff2', 'Lexend-vietnamese.woff2', 'OFL-Lexend.txt', 'OFL-Philosopher.txt', 'Philosopher-latin.woff2', 'Philosopher-vietnamese.woff2']);
+    expect(fonts).toEqual(['Lexend-latin.woff2', 'Lexend-vietnamese.woff2', 'OFL-Lexend.txt', 'OFL-PatrickHand.txt', 'OFL-Philosopher.txt', 'PatrickHand-latin.woff2', 'PatrickHand-vietnamese.woff2', 'Philosopher-latin.woff2', 'Philosopher-vietnamese.woff2']);
+    for (const family of ['Lexend', 'PatrickHand', 'Philosopher']) expect(await readFile(path.join(root, 'dist', 'assets', 'fonts', `OFL-${family}.txt`), 'utf8'), family).toMatch(/SIL OPEN FONT LICENSE Version 1\.1/);
+    expect([...css.matchAll(/@font-face \{ font-family: '([^']+)'; font-weight: [\d ]+; font-display: swap; src: url\("fonts\/([A-Za-z]+)-(latin|vietnamese)\.woff2"\)/g)].map((m) => `${m[1]} ${m[2]}-${m[3]}`)).toEqual(['Philosopher Philosopher-latin', 'Philosopher Philosopher-vietnamese', 'Lexend Lexend-latin', 'Lexend Lexend-vietnamese', 'Patrick Hand PatrickHand-latin', 'Patrick Hand PatrickHand-vietnamese']);
   });
 
   test('no secrets, keys or tokens in tracked files or in the output', async () => {
@@ -88,14 +92,14 @@ test.describe('static checks on the built output', () => {
 });
 
 test.describe('runtime privacy', () => {
-  test('no request off the site, no cookie, no storage on any page of the three builds, also after a tap on a ring', async ({ page, context }) => {
+  test('no request off the site, no cookie, no storage on any page of the three builds, also after a press on the button of the dish of the day and on the O', async ({ page, context }) => {
     const hosts = new Set();
     page.on('request', (r) => hosts.add(new URL(r.url()).hostname));
     for (const base of Object.values(BUILDS)) {
       for (const p of PAGES) {
         await page.goto(base + p.file);
         await settled(page);
-        if (await page.locator('.x1').count()) await page.locator('.x1').click();
+        for (const place of ['.doi-mon', '.cham-o']) if (await page.locator(place).count()) await page.locator(place).click();
       }
     }
     expect([...hosts]).toEqual(['localhost']);

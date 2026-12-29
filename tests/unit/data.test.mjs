@@ -140,8 +140,11 @@ describe('menu', () => {
   });
   test('categories: id format, unique ids, a Vietnamese name, a list of dishes, each dish once', () => {
     bad(validateMenu, menu({ categories: [cat([], { id: 'Trà Sữa' })] }), /id/);
-    bad(validateMenu, menu({ categories: [cat([], { id: 'mon-moi' })] }), /kept for the page/);
+    for (const id of ['mon-moi', 'mon-o-long', 'main', 'thuc-don', 'thuc-don-t', 'muc', 'muc-t']) bad(validateMenu, menu({ categories: [cat([], { id })] }), /kept for the page/);
+    for (const id of ['mon', 'monmoi', 'thuc-don-moi', 'mucha']) ok(validateMenu, menu({ categories: [cat([], { id })] }));
     bad(validateMenu, menu({ categories: [cat([]), cat([])] }), /twice/);
+    bad(validateMenu, menu({ categories: [cat([], { id: 'tra' }), cat([], { id: 'tra-t' })] }), /"tra-t" is used twice/);
+    bad(validateMenu, menu({ categories: [cat([], { id: 'tra-t' }), cat([], { id: 'tra' })] }), /"tra" is used twice/);
     bad(validateMenu, menu({ categories: [cat([], { vi: '' })] }), /Vietnamese/);
     bad(validateMenu, menu({ categories: [cat([], { addOn: 'yes' })] }), /addOn/);
     bad(validateMenu, menu({ categories: [cat(null)] }), /items/);

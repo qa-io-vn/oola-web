@@ -1,6 +1,6 @@
-// The site's only behaviour: a tap on a ring of the big name puts another drink into it, the "open now" line (only once
-// the shop has given its hours) and the skip link of the 404 page. Nothing is asked for but the site's own drawings; no
-// storage, no tracker. Everything still shows without it.
+// The site's only behaviour: the dish of the day in the capital O of the big logo (the button under it, or a press on the O,
+// shows another dish), the "open now" line (only once the shop has given its hours) and the skip link of the 404 page.
+// Nothing is asked for but the site's own drawings; no storage, no tracker. Everything still shows without it.
 (function () {
   'use strict';
   document.documentElement.classList.add('js');
@@ -86,36 +86,60 @@
     }
   }
 
-  /** The rings of the big name: a button over each; a tap shows the next drink and says its name and price. */
-  function rings() {
-    var box = document.querySelector('[data-rings]');
-    var line = document.querySelector('[data-ring-text]');
-    var list = json('ring-data');
-    if (!box || !line || !list || list.length < 3) return;
-    var labels = box.getAttribute('data-labels').split('|');
-    var cores = box.querySelectorAll('.ruot');
-    var at = [0, 1];
-    var next = 2;
-    function add(n) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'xoay x' + (n + 1);
-      b.setAttribute('aria-label', labels[n]);
-      b.addEventListener('click', function () {
-        if (next === at[1 - n]) next = (next + 1) % list.length;
-        at[n] = next;
-        next = (next + 1) % list.length;
-        var img = cores[n];
-        img.src = list[at[n]].src;
-        img.classList.remove('moi-vao');
-        void img.offsetWidth; // so the small turn starts again
-        img.classList.add('moi-vao');
-        line.textContent = list[at[n]].text;
-      });
-      box.appendChild(b);
+  function setWords(el, words, lang) {
+    if (!el) return;
+    el.textContent = words || '';
+    if (lang) el.setAttribute('lang', lang);
+    else el.removeAttribute('lang');
+  }
+
+  function dishOfDay() {
+    var box = document.querySelector('[data-dish-of-day]');
+    var words = document.querySelector('[data-dish-words]');
+    var change = document.querySelector('[data-dish-change]');
+    var dishes = json('dish-data');
+    if (!box || !words || !change || !dishes || dishes.length < 2) return;
+    var core = box.querySelector('.ruot');
+    var link = words.querySelector('[data-dish-link]');
+    var said = document.createElement('p');
+    said.className = 'sr-only';
+    said.setAttribute('aria-live', 'polite');
+    words.parentNode.insertBefore(said, words.nextSibling);
+    var showing = -1;
+    function show(index) {
+      var dish = dishes[index];
+      showing = index;
+      if (core.getAttribute('src') !== dish.core) core.src = dish.core;
+      link.href = dish.href;
+      setWords(link, dish.name, dish.nameLang);
+      setWords(words.querySelector('[data-dish-other]'), dish.other, 'vi');
+      setWords(words.querySelector('[data-dish-price]'), dish.price);
+      setWords(words.querySelector('[data-dish-made]'), dish.made, dish.madeLang);
+      return dish;
     }
-    add(0);
-    add(1);
+    function keepFocusWhereItIs(e) {
+      e.preventDefault();
+    }
+    function showAnother() {
+      var dish = show(OOLA_DISH.anotherDishIndex(showing, dishes.length, Math.random()));
+      core.classList.remove('moi-vao');
+      void core.offsetWidth; // so the small turn starts again
+      core.classList.add('moi-vao');
+      said.textContent = [dish.name, dish.price].filter(Boolean).join(', ');
+    }
+    show(OOLA_DISH.dishOfDayIndex(Date.now(), dishes.length));
+    change.appendChild(change.querySelector('template').content.cloneNode(true));
+    var button = change.querySelector('button');
+    button.addEventListener('click', function () {
+      button.focus({ preventScroll: true });
+      showAnother();
+    });
+    var letterO = document.createElement('span');
+    letterO.className = 'cham-o';
+    letterO.setAttribute('aria-hidden', 'true');
+    letterO.addEventListener('mousedown', keepFocusWhereItIs);
+    letterO.addEventListener('click', showAnother);
+    box.appendChild(letterO);
   }
 
   /**
@@ -135,7 +159,7 @@
   }
 
   function start() {
-    rings();
+    dishOfDay();
     showStatus();
     skipLink();
   }

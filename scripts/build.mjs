@@ -4,6 +4,7 @@
 //   DATA_DIR and DIST_DIR are for tests (another folder with shop.json and menu.json; another output folder).
 import { readFile, writeFile, mkdir, rm, cp, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { layout, movedPage } from '../src/templates/layout.mjs';
 import { PAGE_LIST, notFound } from '../src/templates/pages.mjs';
 import { loadData, ROOT, DataError } from '../src/templates/data.mjs';
@@ -22,6 +23,15 @@ try {
 d.known = known(d.shop, d.menu);
 const dist = path.resolve(process.env.DIST_DIR || path.join(ROOT, 'dist'));
 
+const DISH_OF_DAY_MODULE = path.join(ROOT, 'src', 'js', 'mon-cua-ngay.mjs');
+const asClassicScript = (moduleSource, exportedNames, globalName) =>
+  `var ${globalName} = (function () {\n'use strict';\n${moduleSource.replace(/^export /gm, '')}return { ${exportedNames.map((name) => `${name}: ${name}`).join(', ')} };\n})();\n`;
+async function siteScript() {
+  const exportedNames = Object.keys(await import(pathToFileURL(DISH_OF_DAY_MODULE).href));
+  const choosing = asClassicScript(await readFile(DISH_OF_DAY_MODULE, 'utf8'), exportedNames, 'OOLA_DISH');
+  return choosing + (await readFile(path.join(ROOT, 'src', 'js', 'site.js'), 'utf8'));
+}
+
 await rm(dist, { recursive: true, force: true });
 await mkdir(path.join(dist, 'assets', 'art'), { recursive: true });
 await mkdir(path.join(dist, 'en'), { recursive: true });
@@ -39,7 +49,7 @@ for (const [file, html] of pages) {
 // assets: only the drawings a page or the stylesheet uses (the link check refuses orphans)
 for (const f of await readdir(path.join(ROOT, 'src', 'art'))) if (used.has(f)) await cp(path.join(ROOT, 'src', 'art', f), path.join(dist, 'assets', 'art', f));
 await writeFile(path.join(dist, 'assets', 'main.css'), css);
-await cp(path.join(ROOT, 'src', 'js', 'site.js'), path.join(dist, 'assets', 'site.js'));
+await writeFile(path.join(dist, 'assets', 'site.js'), await siteScript());
 await cp(path.join(ROOT, 'src', 'fonts'), path.join(dist, 'assets', 'fonts'), { recursive: true });
 // the logo: src/logo/ is its only place; the square mark is also the picture of the browser tab
 await mkdir(path.join(dist, 'assets', 'logo'));

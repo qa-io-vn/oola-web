@@ -1,10 +1,13 @@
 // What is inside the ring, seen from straight above: radius 50, filled to the edge. One drawing per thing in the cup.
 // tran-chau, sua, vai and matcha are the brand book's own; the rest are drawn the same way for the dishes of the
 // shop's menu. A core never shows a thing that the dish does not hold.
-import { circle, oval, path, line, box, clip, g, put, polar, poly, straw, pearl, cube, dice, drop, f, RAD } from './lib.mjs';
+import { circle, oval, path, line, box, clip, g, put, polar, poly, straw, pearl, cube, dice, drop, inkRing, contrast, f, RAD } from './lib.mjs';
 
-/** A ground of two shades: the dark one shows as a crescent at the bottom right. */
-const ground = (k, dark = `${k}Dam`) => circle(0, 0, 50, dark) + circle(-2.6, -2.6, 47.6, k);
+let ringed = false;
+const readsAsInk = (k) => contrast(k, 'nau') < 1.5;
+/** A ground of two shades: the dark one shows as a crescent at the bottom right, unless an ink ring stands there and
+ * the dark shade reads as ink. */
+const ground = (k, dark = `${k}Dam`) => (ringed && readsAsInk(dark) ? circle(0, 0, 50, k) : circle(0, 0, 50, dark) + circle(-2.6, -2.6, 47.6, k));
 const gleam = (k) => path('M-47.6 -14A49.6 49.6 0 0 1 -10 -48.6A62 62 0 0 0 -47.6 -14Z', k);
 const dots = (list, k, op) => list.map(([x, y, r]) => circle(x, y, r, k, op)).join('');
 /** n things on a circle of radius r; fn(x, y, angle, i). */
@@ -213,4 +216,19 @@ export const CORES = {
   'huong-duong-dua': ['Hạt hướng dương, dừa', () => ground('ol') + each([[-18, -20, 20], [15, -22, -34], [-2, 4, 10], [27, 10, 62], [-26, 15, -50], [8, 34, -20]], (x, y, q) => put(x, y, 1, sunflowerSeed(16), q)) + each([[-2, -32, 20], [-38, -4, 70], [13, -4, -20], [-12, 28, 30], [34, -11, 80], [29, 30, -36]], (x, y, q) => flake(x, y, q, 7))],
 };
 
-export const core = (k) => clip('<circle cx="0" cy="0" r="50"/>', CORES[k][1]());
+const EDGE = 50;
+const drawn = (k, underRing) => {
+  ringed = underRing;
+  try {
+    return clip(`<circle cx="0" cy="0" r="${EDGE}"/>`, CORES[k][1]());
+  } finally {
+    ringed = false;
+  }
+};
+
+export const core = (k, { ink = 0 } = {}) => {
+  if (!ink) return drawn(k, false);
+  const inkTenths = Math.round(ink * 10);
+  const rim = Math.floor(EDGE * 10 - inkTenths / 2) / 10;
+  return g(`scale(${+(rim / EDGE).toFixed(3)})`, drawn(k, true)) + inkRing(rim, inkTenths / 10);
+};

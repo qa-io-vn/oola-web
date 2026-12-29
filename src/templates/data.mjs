@@ -84,6 +84,9 @@ const PRICE_MSG = 'must be a whole number of đồng, a multiple of 500 (for exa
 /** True when src/art/ has this drawing. The name is checked first, so it can never point outside the folder. */
 export const hasArt = (kind, name) => typeof name === 'string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(name) && existsSync(path.join(ROOT, 'src', 'art', `${kind}-${name}.svg`));
 
+const PAGE_IDS = ['main', 'thuc-don-t', 'muc-t'];
+const headingId = (categoryId) => `${categoryId}-t`;
+
 export function validateMenu(m) {
   const f = 'menu.json';
   if (!isObj(m)) fail(f, 'must be an object');
@@ -106,9 +109,9 @@ export function validateMenu(m) {
     if (!isObj(c)) fail(f, 'every category must be an object');
     knownKeys(c, ['id', 'vi', 'en', 'sub', 'addOn', 'items'], f, `category "${c.id}": `);
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(c.id ?? '')) fail(f, 'every category needs an "id" (small letters, digits, hyphens)');
-    if (c.id.startsWith('mon-') || c.id === 'main') fail(f, `category id "${c.id}" is kept for the page itself`);
-    if (ids.has(c.id)) fail(f, `category id "${c.id}" is used twice`);
-    ids.add(c.id);
+    if (c.id.startsWith('mon-') || PAGE_IDS.includes(c.id) || PAGE_IDS.includes(headingId(c.id))) fail(f, `category id "${c.id}" is kept for the page itself`);
+    if (ids.has(c.id) || ids.has(headingId(c.id))) fail(f, `category id "${c.id}" is used twice`);
+    ids.add(c.id).add(headingId(c.id));
     if (!filled(c.vi)) fail(f, `category "${c.id}" needs a Vietnamese name ("vi")`);
     if (!optStr(c.en ?? null) || !optStr(c.sub ?? null)) fail(f, `category "${c.id}": en and sub must be a text or null`);
     if (c.addOn !== undefined && typeof c.addOn !== 'boolean') fail(f, `category "${c.id}": addOn must be true or false`);

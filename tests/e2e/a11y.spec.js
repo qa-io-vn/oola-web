@@ -1,6 +1,6 @@
 // Accessibility with axe-core (WCAG 2.2 AA + best practice, no violation of any impact) on every page of the three
-// builds, at 1440 px and 390 px (the two projects). The site has one look (the brand book's), also on a device that
-// asks for a dark theme.
+// builds, at 1440 px and 390 px (the two projects). The site has one look (the shop's own colours), also on a device
+// that asks for a dark theme.
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, PAGES, BUILDS, settled } from './fixtures.js';
 
@@ -47,10 +47,15 @@ test.describe('a device that asks for less motion', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
   test('no animation, no transition, no smooth scroll', async ({ page }) => {
     await page.goto('index.html');
-    await page.locator('.x1').click();
-    const s = await page.evaluate(() => ({ a: getComputedStyle(document.querySelector('.ruot.r1')).animationName, t: getComputedStyle(document.querySelector('.nut')).transitionDuration, s: getComputedStyle(document.documentElement).scrollBehavior }));
+    const before = await page.locator('[data-dish-link]').textContent();
+    await page.locator('.doi-mon').click();
+    await expect(page.locator('[data-dish-link]')).not.toHaveText(before);
+    await expect(page.locator('.oola-lon .ruot')).toHaveClass(/moi-vao/);
+    const s = await page.evaluate(() => ({ a: getComputedStyle(document.querySelector('.oola-lon .ruot')).animationName, turned: getComputedStyle(document.querySelector('.oola-lon .ruot')).transform, t: getComputedStyle(document.querySelector('.nut')).transitionDuration, cup: getComputedStyle(document.querySelector('.san .ly')).transitionDuration, s: getComputedStyle(document.documentElement).scrollBehavior }));
     expect(s.a).toBe('none');
+    expect(s.turned).toBe('none');
     expect(parseFloat(s.t)).toBe(0);
+    expect(parseFloat(s.cup)).toBe(0);
     expect(s.s).toBe('auto');
   });
 });

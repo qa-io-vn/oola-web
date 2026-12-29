@@ -2,7 +2,8 @@
 // home page's limits (5 on the shelf, 3 new), the two columns of the menu, and the relative links of the two languages.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { filled, text, tx, formatPrice, phoneDigits, href, asset, pageUrl, esc, safeJson, mapsUrl, PLACEHOLDER, dishId, onShelf, newDishes, addOns, samePrice, columns } from '../../src/templates/lib.mjs';
+import { filled, text, tx, formatPrice, phoneDigits, href, asset, pageUrl, esc, safeJson, mapsUrl, PLACEHOLDER, dishId, onShelf, newDishes, addOns, samePrice, columns, shortAddress, wholeWeekHours, midSentence, dishesWithoutToppings, dishOfDayChoices, dishShownWithoutScript, closingShelfDishes, answerLines, answerRows } from '../../src/templates/lib.mjs';
+import { S, TAGLINE } from '../../src/templates/strings.mjs';
 import { svgSize } from '../../src/templates/data.mjs';
 
 describe('filled(): what counts as given', () => {
@@ -59,13 +60,131 @@ describe('what the home page picks', () => {
   });
 });
 
-describe('columns(): the order of the menu stays, the two sides end near each other', () => {
+describe('what the home page counts and chooses from: the dishes without the toppings', () => {
+  const menu = { categories: [
+    { id: 'a', vi: 'A', items: [{ vi: 'a1', core: 'sua' }, { vi: 'a2', core: null }, { vi: 'a3', core: 'xoai', star: true }] },
+    { id: 't', vi: 'Topping', addOn: true, items: [{ vi: 't1', core: 'tran-chau', star: true }] },
+    { id: 'b', vi: 'B', items: [{ vi: 'b1', core: '[RUỘT]' }, { vi: 'b2', core: 'dau', star: true }] },
+  ] };
+  test('the number in "N món": every dish but the toppings, with or without a ring core', () => {
+    assert.equal(dishesWithoutToppings(menu), 5);
+    assert.equal(dishesWithoutToppings({ categories: [] }), 0);
+    assert.equal(S.vi.menuAnswer(dishesWithoutToppings(menu)), '5 món, mời bạn chọn.');
+    assert.equal(S.en.menuAnswer(dishesWithoutToppings(menu)), '5 drinks and snacks. Take your pick.');
+    assert.equal(S.vi.seeAll(dishesWithoutToppings(menu)), 'Xem cả 5 món');
+  });
+  test('the dish of the day: no topping, no dish without a core, in the order of the menu', () => {
+    assert.deepEqual(dishOfDayChoices(menu).map((i) => i.vi), ['a1', 'a3', 'b2']);
+    assert.deepEqual(dishOfDayChoices({ categories: [menu.categories[1]] }), []);
+  });
+  test('without the script: the first starred dish of those, else the first, else none', () => {
+    assert.equal(dishShownWithoutScript(dishOfDayChoices(menu)).vi, 'a3');
+    assert.equal(dishShownWithoutScript([{ vi: 'x' }, { vi: 'y' }]).vi, 'x');
+    assert.equal(dishShownWithoutScript([]), null);
+  });
+  test('the closing shelf: the first, the middle and the last of the different drawn cups that have a core', () => {
+    const withCups = (...cups) => ({ categories: [{ id: 'a', vi: 'A', items: cups.map((cup, i) => ({ vi: `x${i}`, cup, core: cup === 'no-core' ? null : 'sua' })) }] });
+    assert.deepEqual(closingShelfDishes(withCups()).map((i) => i.cup), []);
+    assert.deepEqual(closingShelfDishes(withCups('a', null, 'a', 'no-core')).map((i) => i.cup), ['a']);
+    assert.deepEqual(closingShelfDishes(withCups('a', 'b', 'c')).map((i) => i.cup), ['a', 'b', 'c']);
+    assert.deepEqual(closingShelfDishes(withCups('a', 'b', 'c', 'd')).map((i) => i.cup), ['a', 'c', 'd']);
+    assert.deepEqual(closingShelfDishes(withCups('a', 'b', 'c', 'd', 'e', 'f', 'g')).map((i) => i.cup), ['a', 'd', 'g']);
+  });
+});
+
+describe('the lead of the banner: the street and the area, the hours only when one row covers the week', () => {
+  test('shortAddress(): the first part of the address, then the area unless the street names it', () => {
+    assert.equal(shortAddress({ address: 'S02 Thuỷ Tiên 1, Khu đô thị Ecopark, Phụng Công, Hưng Yên', area: 'Ecopark' }, 'vi'), 'S02 Thuỷ Tiên 1, Ecopark');
+    assert.equal(shortAddress({ address: { vi: 'Số 1 Đường Thử', en: '1 Test Street' }, area: { vi: 'Khu Thử', en: 'Test Park' } }, 'en'), '1 Test Street, Test Park');
+    assert.equal(shortAddress({ address: 'Phố Ecopark 3, Hưng Yên', area: 'Ecopark' }, 'vi'), 'Phố Ecopark 3');
+    assert.equal(shortAddress({ address: 'Số 1 Đường Thử', area: null }, 'vi'), 'Số 1 Đường Thử');
+    assert.equal(shortAddress({ address: null, area: 'Ecopark' }, 'vi'), '');
+    assert.equal(shortAddress({ address: '[ĐỊA CHỈ]', area: 'Ecopark' }, 'vi'), '');
+  });
+  test('wholeWeekHours(): the one row that names all seven days, else nothing', () => {
+    const row = (days) => ({ days, vi: 'Mỗi ngày', en: 'Every day', open: '07:00', close: '23:00' });
+    assert.deepEqual(wholeWeekHours({ hours: [row([0, 1, 2, 3, 4, 5, 6])] }), row([0, 1, 2, 3, 4, 5, 6]));
+    assert.equal(wholeWeekHours({ hours: [row([1, 2, 3, 4, 5, 6])] }), null);
+    assert.equal(wholeWeekHours({ hours: [row([1, 2, 3, 4, 5]), row([0, 6])] }), null);
+    assert.equal(wholeWeekHours({ hours: [] }), null);
+    assert.equal(S.vi.heroOpenWholeWeek('07:00', '23:00', 'mỗi ngày'), 'Mở cửa 07:00 – 23:00 mỗi ngày.');
+    assert.equal(S.en.heroOpenWholeWeek('07:00', '23:00', 'every day'), 'Open 07:00 – 23:00 every day.');
+  });
+  test('midSentence(): the label of the hours inside a sentence loses the capital of a plain first word and keeps every other one', () => {
+    const cases = [
+      ['Mỗi ngày', 'vi', 'mỗi ngày'],
+      ['Every day', 'en', 'every day'],
+      ['Daily', 'en', 'daily'],
+      ['Thứ Hai – Chủ Nhật', 'vi', 'thứ Hai – Chủ Nhật'],
+      ['Mon – Sun', 'en', 'Mon – Sun'],
+      ['Monday to Sunday', 'en', 'Monday to Sunday'],
+      ['T2 – CN', 'vi', 'T2 – CN'],
+      ['CN', 'vi', 'CN'],
+      ['  Mỗi ngày ', 'vi', 'mỗi ngày'],
+      ['mỗi ngày', 'vi', 'mỗi ngày'],
+    ];
+    for (const [label, lang, inSentence] of cases) assert.equal(midSentence(label, lang), inSentence, `${label} (${lang})`);
+    assert.equal(S.en.heroOpenWholeWeek('07:00', '23:00', midSentence('Mon – Sun', 'en')), 'Open 07:00 – 23:00 Mon – Sun.');
+  });
+});
+
+describe('the answer in its tile: whole phrases on a line, 26 letters at most on a wide tile, 17 on a phone', () => {
+  const answers = (lang) => [TAGLINE[lang].join(' '), S[lang].dishAnswer, S[lang].shelfAnswer, S[lang].freshAnswer, S[lang].toppingSame('10.000đ'), S[lang].toppingAnswer, S[lang].sweetAnswer(5), S[lang].trayAnswer, S[lang].areaTitle('Ecopark'), S[lang].placeAnswer, S[lang].menuAnswer(47)];
+  test('the owner’s answers, as they break on a phone', () => {
+    assert.deepEqual(answerLines('Món của ngày đây!'), ['Món của ngày đây!']);
+    assert.deepEqual(answerLines('Kệ nhà Oola đây!'), ['Kệ nhà Oola đây!']);
+    assert.deepEqual(answerLines('Trong vòng có món mới!'), ['Trong vòng', 'có món mới!']);
+    assert.deepEqual(answerLines('Topping nào cũng 10.000đ.'), ['Topping nào', 'cũng 10.000đ.']);
+    assert.deepEqual(answerLines('47 món, mời bạn chọn.'), ['47 món,', 'mời bạn chọn.']);
+    assert.deepEqual(answerLines('47 drinks and snacks. Take your pick.'), ['47 drinks', 'and snacks.', 'Take your pick.']);
+  });
+  test('and on a wide tile: one row when it fits, a break after a phrase when it does not', () => {
+    assert.deepEqual(answerRows('Topping nào cũng 10.000đ.'), [['Topping nào', 'cũng 10.000đ.']]);
+    assert.deepEqual(answerRows('47 món, mời bạn chọn.'), [['47 món,', 'mời bạn chọn.']]);
+    assert.deepEqual(answerRows('47 drinks and snacks. Take your pick.'), [['47 drinks', 'and snacks.'], ['Take your pick.']]);
+  });
+  for (const lang of ['vi', 'en']) {
+    test(`${lang}: no answer loses a word, no line is longer than its tile holds, three lines at most`, () => {
+      for (const answer of answers(lang)) {
+        assert.equal(answerRows(answer).flat().join(' '), answer);
+        assert.equal(answerLines(answer).join(' '), answer);
+        for (const line of answerLines(answer)) assert.ok(line.length <= 17, `"${line}" in "${answer}"`);
+        for (const row of answerRows(answer)) assert.ok(row.join(' ').length <= 26, `"${row.join(' ')}" in "${answer}"`);
+        assert.ok(answerLines(answer).length <= 3, answer);
+      }
+    });
+  }
+  test('one long word stays whole', () => assert.deepEqual(answerLines('Supercalifragilisticexpialidocious!'), ['Supercalifragilisticexpialidocious!']));
+});
+
+describe('columns(): the menu is read down the left side, then down the right one, and the two sides end near each other', () => {
   const group = (n, desc = true) => ({ items: Array.from({ length: n }, () => ({ desc })) });
-  test('one group is on the left; two groups stand side by side', () => {
+  const ROW = { withIngredients: 95, nameOnly: 78, headAndGap: 133 };
+  const heightOf = (g) => ROW.headAndGap + g.items.reduce((sum, item) => sum + (item.desc ? ROW.withIngredients : ROW.nameOnly), 0);
+  const sideHeights = (groups) => { const sides = columns(groups); return ['l', 'r'].map((side) => groups.filter((_, i) => sides[i] === side).reduce((sum, g) => sum + heightOf(g), 0)); };
+  test('no group gives no side; one group is on the left; two groups stand side by side', () => {
+    assert.deepEqual(columns([]), []);
     assert.deepEqual(columns([group(3)]), ['l']);
     assert.deepEqual(columns([group(3), group(3)]), ['l', 'r']);
   });
   test('a long group is answered by several short ones', () => assert.deepEqual(columns([group(12), group(2), group(2), group(2)]), ['l', 'r', 'r', 'r']));
+  test('a short group before a long one keeps its place: the left side never takes a later group before an earlier one', () => {
+    for (const sizes of [[2, 12, 2, 2], [1, 1, 1, 9], [9, 1, 1, 1], [3, 3, 3, 3, 3], [11, 9, 5, 6, 3, 2, 2, 3, 2, 4]]) {
+      const sides = columns(sizes.map((n) => group(n)));
+      assert.match(sides.join(''), /^l+r*$/, `${sizes}: ${sides.join('')}`);
+    }
+  });
+  test('the cut falls where the two sides differ least; rows without ingredients count as lower rows', () => {
+    const groups = [11, 9, 5, 6, 3, 2, 2, 3, 2, 4].map((n) => group(n));
+    const [left, right] = sideHeights(groups);
+    for (let cut = 1; cut < groups.length; cut++) {
+      const before = groups.slice(0, cut).reduce((sum, g) => sum + heightOf(g), 0);
+      const after = groups.slice(cut).reduce((sum, g) => sum + heightOf(g), 0);
+      assert.ok(Math.abs(left - right) <= Math.abs(before - after), `a cut after group ${cut} would end ${Math.abs(before - after)} apart, the chosen one ends ${Math.abs(left - right)} apart`);
+    }
+    assert.deepEqual(columns([group(8, false), group(2), group(8)]), ['l', 'l', 'r']);
+    assert.deepEqual(columns([group(8), group(2), group(8, false)]), ['l', 'r', 'r']);
+  });
 });
 
 describe('relative links: never from the root, so the site works under any sub-path', () => {
