@@ -358,6 +358,12 @@ describe('Pan and the map: on the home page alone, straight before the block "wh
     assert.deepEqual(names(pages['en/index.html']), ['<span lang="vi">Xô Đây</span>', '<span lang="vi">Oola Ecopark</span> <em>this shop</em>', '<span lang="vi">Bánh Mì Hội An</span>']);
     for (const html of Object.values(pages)) assert.doesNotMatch(html, /pand/i, 'she is called Pan, nothing longer');
   });
+  test('the legend of the Ecopark side: six rows, each the colour and the name of a place around the three shops', () => {
+    const rows = (html) => [...html.match(/<div class="pan-cg"><b>Ecopark<\/b><ul>([\s\S]*?)<\/ul>/)[1].matchAll(/<li><i class="m-(\w+)"><\/i><span>([^<]+)<\/span><\/li>/g)].map((m) => [m[1], m[2]]);
+    const pages = render({ pan: true });
+    assert.deepEqual(rows(pages['index.html']), [['k5', 'Khu có ba quán'], ['nuoc', 'Hồ Thiên Nga'], ['k4', 'West Bay'], ['v2', 'Aqua Bay'], ['k1', 'Sân bóng Edison'], ['truong', 'Trường Edison']]);
+    assert.deepEqual(rows(pages['en/index.html']), [['k5', 'Our three shops'], ['nuoc', 'Swan Lake'], ['k4', 'West Bay'], ['v2', 'Aqua Bay'], ['k1', 'Edison football pitch'], ['truong', 'Edison School']]);
+  });
 });
 
 // Error guessing: a preview that promises a menu or a place which the page itself does not show.

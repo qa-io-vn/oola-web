@@ -66,15 +66,25 @@ describe('every pair of text and ground reaches WCAG 2.2 AA (4.5 to 1)', () => {
   });
 });
 
-describe('Pan and the map: the words on the sea, the land and the paper of the legend, and a legend that tells the colours of the map', () => {
+describe('Pan and the map: the words on the sea and on the paper of the legend and the licence line, and a legend that tells the colours of the map', () => {
   const pan = readFileSync(new URL('../../src/css/pan.css', import.meta.url), 'utf8');
   const drawing = (name) => readFileSync(new URL(`../../src/pan/ban-do-${name}.svg`, import.meta.url), 'utf8').toUpperCase();
   const own = (name) => { const value = pan.match(new RegExp(`--${name}: (#[0-9a-f]{6}|var\\(--([a-z]+)\\));`)); return (value[2] ? colour(value[2]) : value[1]).toUpperCase(); };
-  for (const [name, words, ground] of [['charcoal on the sea', CHARCOAL, own('nuoc')], ['charcoal on the land', CHARCOAL, own('dat')], ['charcoal on the darkest zone under the licence line', CHARCOAL, own('vung-k1')], ['paper on copper (this shop)', own('giay'), COPPER], ['paper on charcoal (the pressed button)', own('giay'), CHARCOAL]]) {
+  for (const [name, words, ground] of [['charcoal on the sea', CHARCOAL, own('nuoc')], ['charcoal on the paper (the legend, the licence line)', CHARCOAL, own('giay')], ['paper on copper (this shop)', own('giay'), COPPER], ['paper on charcoal (the pressed button)', own('giay'), CHARCOAL]]) {
     test(`${name}: ${contrast(words, ground).toFixed(2)} to 1`, () => assert.ok(contrast(words, ground) >= AA_TEXT));
   }
   test('every colour of a legend is a colour of its map', () => {
-    for (const [map, zones] of [['viet-nam', ['v1', 'v2', 'v3']], ['ecopark', ['k1', 'k2', 'k3', 'k4', 'k5']]]) for (const zone of zones) assert.ok(drawing(map).includes(own(`vung-${zone}`)), `${map}: ${zone} ${own(`vung-${zone}`)}`);
+    for (const [map, zones] of [['viet-nam', ['vung-v1', 'vung-v2', 'vung-v3']], ['ecopark', ['vung-k5', 'nuoc', 'vung-k4', 'vung-v2', 'vung-k1', 'vung-truong']]]) for (const zone of zones) {
+      assert.ok(drawing(map).includes(own(zone)), `${map}: ${zone} ${own(zone)}`);
+      assert.ok(pan.includes(`.m-${zone.replace('vung-', '')} { background: var(--${zone}); }`), zone);
+    }
+  });
+  test('no colour is named that nothing uses', () => {
+    for (const [, name] of pan.matchAll(/--([a-z0-9-]+): (?:#[0-9a-f]{6}|var\(--[a-z]+\));/g)) assert.ok(pan.includes(`var(--${name})`), name);
+  });
+  test(`the pin of this shop is told from the copper quarter of the three shops: ${contrast(own('vung-v2'), COPPER).toFixed(2)} to 1`, () => {
+    assert.equal(own('vung-k5'), COPPER);
+    assert.ok(contrast(own('vung-v2'), COPPER) >= AA_SHAPE);
   });
 });
 

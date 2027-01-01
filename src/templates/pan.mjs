@@ -15,8 +15,8 @@ const logoOf = (lang, shop) => `<img class="l-${shop}" src="${picture(lang, `log
 
 // A drop-shaped pin. Its tip is the 0,0 of its drawing, its round head stands at [x, y] from there. One unit is a thousandth
 // of the side of a map.
-const PIN_HEADS = { vn: [0, -104], xoday: [34, -112], oola: [-104, 22], banhmi: [-78, -92] };
-const HEAD_RADIUS = { vn: 60, own: 56, other: 46 };
+const PIN_HEADS = { vn: [0, -104], xoday: [0, -112], oola: [96, -58], banhmi: [36, -106] };
+const HEAD_RADIUS = { vn: 60, own: 64, other: 54 };
 function pin(lang, place, shop) {
   const own = shop === THIS_SHOP;
   const [x, y] = PIN_HEADS[place];
@@ -28,28 +28,28 @@ function pin(lang, place, shop) {
 }
 
 // The dotted line from Pan's finger to the place, in the units of the card (a tenth of its em). `map` is the 0,0 of the map
-// on the card and its scale: the --x, --y and --k of pan.css. `bend` pulls the middle of the line sideways.
+// on the card and its scale: the --x, --y and --k of pan.css. `to` is the place on the map: for Ecopark the tip of the pin
+// of this shop, its --gx and --gy. `by` is the point on the card that bends the line.
 const CARDS = {
   wide: {
     size: [700, 500],
-    vn: { finger: [155.2, 233.3], map: [56, 0, 0.5], to: [444, 192], bend: ([fx], [tx], middle) => [Math.min(fx, tx) + 6, middle - 20] },
-    ep: { finger: [211, 310.2], map: [44, 12, 0.47], to: [428, 842], bend: ([fx], [, ty]) => [fx + 34, ty - 22] },
+    vn: { finger: [155.2, 233.3], map: [56, 0, 0.5], to: [444, 192], by: [161.2, 144.65] },
+    ep: { finger: [211, 310.2], map: [163, -10, 0.5], to: [389, 838], by: [262, 396] },
   },
   narrow: {
     size: [350, 498],
-    vn: { finger: [134.9, 366.6], map: [-5, 4, 0.35], to: [444, 192], bend: ([fx], [tx], middle) => [Math.min(fx, tx) - 118, middle - 20] },
-    ep: { finger: [134.9, 366.6], map: [-5, 4, 0.35], to: [470, 968], bend: ([fx], [tx], middle) => [Math.min(fx, tx) - 4, middle] },
+    vn: { finger: [134.9, 366.6], map: [-5, 4, 0.35], to: [444, 192], by: [16.9, 198.9] },
+    ep: { finger: [134.9, 366.6], map: [-5, 4, 0.35], to: [389, 838], by: [142, 330] },
   },
 };
 const LEFT_FREE = { atTheFinger: 12, atThePlace: 9 };
-function dottedLine({ finger, map: [x, y, unit], to, bend }) {
+function dottedLine({ finger, map: [x, y, unit], to, by }) {
   const place = [x + to[0] * unit, y + to[1] * unit];
-  const control = bend(finger, place, (finger[1] + place[1]) / 2);
   const length = Math.hypot(place[0] - finger[0], place[1] - finger[1]);
   const a = Math.min(0.3, LEFT_FREE.atTheFinger / length);
   const b = 1 - Math.min(0.3, LEFT_FREE.atThePlace / length);
   // the piece of the curve between a and b is a curve of the same kind
-  const blossom = (s, t) => [0, 1].map((i) => ((1 - s) * (1 - t) * finger[i] + (s * (1 - t) + t * (1 - s)) * control[i] + s * t * place[i]).toFixed(1)).join(' ');
+  const blossom = (s, t) => [0, 1].map((i) => ((1 - s) * (1 - t) * finger[i] + (s * (1 - t) + t * (1 - s)) * by[i] + s * t * place[i]).toFixed(1)).join(' ');
   return `M${blossom(a, a)}Q${blossom(a, b)} ${blossom(b, b)}`;
 }
 const lines = (name) => {
@@ -62,15 +62,13 @@ const lines = (name) => {
   return `<svg class="pan-net ${name}" viewBox="0 0 ${w} ${h}" aria-hidden="true" focusable="false">${line('vn')}${line('ep')}</svg>`;
 };
 
-const DRAWN_LAST_ON_TOP = ['xoday', 'banhmi', THIS_SHOP];
-const ZONES = ['k5', 'k4', 'k2', 'k3', 'k1'];
-const VIETNAMESE_ZONE = 'k1';
+const ZONES = ['k5', 'nuoc', 'k4', 'v2', 'k1', 'truong'];
 
 /** `heading` is the call and the answer of the part, `headingId` the id of its answer. */
 export function panAndTheMap(lang, { heading, headingId }) {
   const t = S[lang];
   const vietnamese = lang === 'en' ? ' lang="vi"' : '';
-  const key = (mark, label, inLang = '') => `<li><i class="m-${mark}"></i><span${inLang}>${esc(label)}</span></li>`;
+  const key = (mark, label) => `<li><i class="m-${mark}"></i><span>${esc(label)}</span></li>`;
   const side = (name, { map, alt, marks, title, keys, source = '' }) => `<div class="pan-mat ${name}"><div class="pan-o"><img class="pan-bd" src="${picture(lang, `ban-do-${map}.svg`)}" alt="${esc(alt)}" width="1660" height="1480" loading="lazy" decoding="async">${marks}</div><div class="pan-cg"><b>${esc(title)}</b><ul>${keys}</ul></div>${source}</div>`;
   const island = (cls, name) => `<span class="pan-dao ${cls}"${vietnamese}><b>${name}</b></span>`;
   const pose = (name, alt) => `<img class="p-${name}" src="${picture(lang, `pan-${name}-${PAN_WIDTHS[0]}.webp`)}" srcset="${PAN_WIDTHS.map((w) => `${picture(lang, `pan-${name}-${w}.webp`)} ${w}w`).join(', ')}" sizes="(min-width: 1441px) calc(12.92vw + 186px), (min-width: 1280px) 372px, (min-width: 768px) 31vw, 190px" alt="${esc(alt)}" width="940" height="960" loading="lazy" decoding="async">`;
@@ -81,7 +79,7 @@ export function panAndTheMap(lang, { heading, headingId }) {
     <div class="pan-san">
       <div class="pan-the"><div class="pan-lat">
         ${side('vn', { map: 'viet-nam', alt: t.panVietnamAlt, marks: island('hoang-sa', 'Hoàng Sa') + island('truong-sa', 'Trường Sa') + pin(lang, 'vn', THIS_SHOP), title: t.panVietnam, keys: key('v1', t.panNorth) + key('v2', t.panCentral) + key('v3', t.panSouth) + key('ghim', t.panWeAreHere) })}
-        ${side('ep', { map: 'ecopark', alt: t.panEcoparkAlt, marks: DRAWN_LAST_ON_TOP.map((shop) => pin(lang, shop, shop)).join(''), title: 'Ecopark', keys: ZONES.map((zone, i) => key(zone, t.panZones[i], zone === VIETNAMESE_ZONE ? vietnamese : '')).join(''), source: ext(OSM_LICENCE, '© OpenStreetMap', 'pan-nguon', lang) })}
+        ${side('ep', { map: 'ecopark', alt: t.panEcoparkAlt, marks: Object.keys(SHOPS).map((shop) => pin(lang, shop, shop)).join(''), title: 'Ecopark', keys: ZONES.map((zone, i) => key(zone, t.panZones[i])).join(''), source: ext(OSM_LICENCE, '© OpenStreetMap', 'pan-nguon', lang) })}
       </div></div>
       ${lines('wide')}${lines('narrow')}
       <div class="pan-nguoi">${pose('len', t.panAlt)}${pose('phai', '')}</div>

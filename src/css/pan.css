@@ -10,7 +10,7 @@
      from 61.1rem (a window of 1100 px)       the wide card beside the words
    A browser that does not know containers gets the upright card at every width.
    The flat shadow under Pan is a part of her drawing, the one shadow of the site. */
-.pan { --giay: #fffbf3; --nuoc: #c4deda; --dat: #f1e4d0; --vung-v1: var(--den); --vung-v2: #f7ddae; --vung-v3: #a9c08a; --vung-k1: #9db87f; --vung-k2: #f0c88b; --vung-k3: #cfdba8; --vung-k4: var(--den); --vung-k5: var(--dong); --muc-pan: #2b1d16; --goc-the: 5em 1.2em 5em 1.2em; padding-top: var(--cao); padding-bottom: var(--cao); overflow: clip; container: pan / inline-size; }
+.pan { --giay: #fffbf3; --nuoc: #c4deda; --dat: #f1e4d0; --vung-v1: var(--den); --vung-v2: #f7ddae; --vung-v3: #a9c08a; --vung-k1: #9db87f; --vung-k4: var(--den); --vung-k5: var(--dong); --vung-truong: #ddb3a0; --muc-pan: #2b1d16; --goc-the: 5em 1.2em 5em 1.2em; padding-top: var(--cao); padding-bottom: var(--cao); overflow: clip; container: pan / inline-size; }
 .pan img, .pan svg { max-width: none; }
 .pan-hop { max-width: 80rem; margin: 0 auto; }
 .pan .than { margin-top: 1rem; }
@@ -33,19 +33,21 @@
 .pan:not(.is-ep) .pan-mat.ep, .is-ep .pan-mat.vn { visibility: hidden; }
 .pan-o { position: absolute; inset: 0; overflow: hidden; }
 .pan .pan-bd { position: absolute; left: calc(var(--x) - 210 * var(--k)); top: calc(var(--y) - 40 * var(--k)); width: calc(1660 * var(--k)); height: calc(1480 * var(--k)); }
+.pan .ep .pan-bd { left: calc(var(--x) - 420 * var(--k)); } /* each drawing begins at its own x, see its viewBox */
 
 .pan-ghim, .pan-dao { position: absolute; left: calc(var(--x) + var(--gx) * var(--k)); top: calc(var(--y) + var(--gy) * var(--k)); }
-.pan-ghim { --gr: 46; width: 0; height: 0; }
-.pan-ghim.minh { --gr: 56; }
+.pan-ghim { --gr: 54; width: 0; height: 0; }
+.pan-ghim.minh { --gr: 64; }
 .g-vn { --gx: 446; --gy: 183; --dx: 0; --dy: -104; }
 .g-vn.minh { --gr: 60; }
-.g-xoday { --gx: 703; --gy: 814; --dx: 34; --dy: -112; }
-.g-oola { --gx: 581; --gy: 877; --dx: -104; --dy: 22; }
-.g-banhmi { --gx: 573; --gy: 828; --dx: -78; --dy: -92; }
+.g-xoday { --gx: 801; --gy: 624; --dx: 0; --dy: -112; }
+.g-oola { --gx: 389; --gy: 838; --dx: 96; --dy: -58; }
+.g-banhmi { --gx: 362; --gy: 674; --dx: 36; --dy: -106; }
 .pan-ghim svg { position: absolute; left: calc(-180 * var(--k)); top: calc(-180 * var(--k)); width: calc(360 * var(--k)); height: calc(360 * var(--k)); }
 .pan-ghim ellipse { fill: var(--nau); opacity: 0.3; }
 .pan-ghim path { fill: var(--giay); stroke: var(--nau); stroke-width: 7; stroke-linejoin: round; }
-.pan-ghim.minh path { fill: var(--dong); }
+.vn .minh path { fill: var(--dong); }
+.ep .minh path { fill: var(--vung-v2); } /* the quarter of the three shops is copper itself */
 .pan-ghim img { position: absolute; left: calc((var(--dx) - 0.8 * var(--gr)) * var(--k)); top: calc((var(--dy) - 0.8 * var(--gr)) * var(--k)); width: calc(1.6 * var(--gr) * var(--k)); height: calc(1.6 * var(--gr) * var(--k)); border-radius: 50%; background: var(--giay); object-fit: contain; }
 .pan-ghim .l-xoday { padding: calc(0.18 * var(--gr) * var(--k)); }
 /* a name hangs under its islands; enlarged, it stays off the coast (--bo) and inside the card (--nua: half its width) */
@@ -64,13 +66,15 @@
 .m-v2 { background: var(--vung-v2); }
 .m-v3 { background: var(--vung-v3); }
 .m-k1 { background: var(--vung-k1); }
-.m-k2 { background: var(--vung-k2); }
-.m-k3 { background: var(--vung-k3); }
 .m-k4 { background: var(--vung-k4); }
 .m-k5 { background: var(--vung-k5); }
-/* small words in a large place to press */
-.pan-nguon { position: absolute; right: 0; top: 0; z-index: 1; min-height: 2.75rem; padding: 0.75rem 1.05rem 0 0.5rem; font-size: 0.6875rem; line-height: 1; white-space: nowrap; }
-.pan-nguon:focus-visible { outline-offset: -0.5rem; }
+.m-nuoc { background: var(--nuoc); }
+.m-truong { background: var(--vung-truong); }
+/* small words on a small ground of their own, as roads and water lie under them, in a large place to press */
+.pan-nguon { --tren: 0.75rem; position: absolute; right: 0; top: 0; z-index: 1; min-height: 2.75rem; padding: var(--tren) 1.05rem 0 0.5rem; font-size: 0.6875rem; line-height: 1; white-space: nowrap; }
+.pan-nguon::before { content: ''; position: absolute; inset: calc(var(--tren) - 0.3rem) 0.6rem auto 0.05rem; z-index: -1; height: 1.2875rem; border-radius: 0.4rem; background: var(--giay); }
+.pan-nguon:focus-visible { outline: none; }
+.pan-nguon:focus-visible::before { outline: 3px solid var(--nau); }
 @media (hover: hover) {
   .pan-nguon:hover { text-decoration: underline; }
 }
@@ -107,7 +111,7 @@
   .pan-mat { display: grid; grid-area: 1 / 1; padding: 51em 0.9em 1.1em; }
   .pan-cg ul { display: flex; flex-wrap: wrap; gap: 0.35em 1em; }
   .pan-cg li { white-space: normal; }
-  .pan-nguon { padding-top: 1rem; }
+  .pan-nguon { --tren: 1.2rem; } /* under the tail of the bubble */
   .pan-loi { grid-row: 1; justify-self: start; margin-bottom: 2px; white-space: normal; text-wrap: balance; z-index: 1; }
   .pan-the, .pan-net, .pan-nguoi { grid-area: 2 / 1; }
   .pan-net { height: 49.8em; }
@@ -126,11 +130,10 @@
   .pan-san { width: 70em; height: 50em; margin: 2.5rem 0 0 calc((100% - 85em) / 2 + 15em); font-size: calc(min(100cqw / 1.215, 43.75rem) / 70); }
   .pan-mat { border-radius: 6em 1.4em 6em 1.4em; }
   .pan-mat.vn { --k: 0.05em; --x: 5.6em; --y: 0em; }
-  .pan-mat.ep { --k: 0.047em; --x: 4.4em; --y: 1.2em; }
+  .pan-mat.ep { --k: 0.05em; --x: 16.3em; --y: -1em; }
   .pan-dao { --chu-dao: max(0.6875rem, 29 * var(--k)); }
-  .pan-cg { font-size: max(0.75rem, 1.35em); }
-  .pan-mat.vn .pan-cg { top: 1em; bottom: auto; }
-  .pan-mat.ep .pan-cg { right: 1.4em; bottom: 1.3em; }
+  .pan-cg { top: 1em; bottom: auto; font-size: max(0.75rem, 1.35em); }
+  .pan-nguon { --tren: 1.3125rem; right: 4.5em; top: auto; bottom: 0; } /* left of the large corner */
   .pan-net.wide { display: block; }
   .pan-net.narrow { display: none; }
   .pan-nguoi { left: -14.8em; bottom: -2.2em; width: 37.2em; }
@@ -145,6 +148,11 @@
   .pan-chu .dap { font-size: min(var(--c-dap), 3.375rem); }
   .pan-san { grid-area: san; margin: 0 0 0 15em; font-size: calc(min((100cqw - 21.8rem) / 1.215, 43.75rem) / 70); }
   .pan-nut { grid-area: nut; justify-content: flex-end; margin-top: 1.125rem; }
+}
+/* the smallest wide card: the words of the legend are at their smallest size, so its rows move together, off the pin below */
+@container pan (min-width: 61.1rem) and (max-width: 64rem) {
+  .ep .pan-cg { padding-top: 0.55em; padding-bottom: 0.55em; }
+  .ep .pan-cg ul { gap: 0.25em; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -6,8 +6,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, expect, FILLED, isPhone, settled, shopTime } from './fixtures.js';
 
 const HOMES = [
-  { file: 'index.html', vietnam: 'Việt Nam', stop: 'Dừng lật bản đồ', go: 'Cho bản đồ tự lật', maps: { vn: /^Bản đồ Việt Nam/, ep: /^Bản đồ Ecopark/ }, pan: /^Pan, cô chủ nhỏ/ },
-  { file: 'en/index.html', vietnam: 'Vietnam', stop: 'Stop turning the map', go: 'Let the map turn by itself', maps: { vn: /^Map of Vietnam/, ep: /^Map of Ecopark/ }, pan: /^Pan, the little owner/ },
+  { file: 'index.html', vietnam: 'Việt Nam', stop: 'Dừng lật bản đồ', go: 'Cho bản đồ tự lật', maps: { vn: /^Bản đồ Việt Nam/, ep: /^Bản đồ khu có ba quán trong Ecopark: phía nam công viên hồ Thiên Nga, giữa West Bay và trường Edison$/ }, pan: /^Pan, cô chủ nhỏ/ },
+  { file: 'en/index.html', vietnam: 'Vietnam', stop: 'Stop turning the map', go: 'Let the map turn by itself', maps: { vn: /^Map of Vietnam/, ep: /^Map of the part of Ecopark with the three shops: south of Swan Lake park, between West Bay and Edison School$/ }, pan: /^Pan, the little owner/ },
 ];
 const part = (page) => page.locator('#chu-quan');
 const sideShown = (page) => part(page).evaluate((e) => (e.classList.contains('is-ep') ? 'ep' : 'vn'));
@@ -213,6 +213,8 @@ test('the side turned away is out of reach for a screen reader and for the keybo
       const { violations } = await new AxeBuilder({ page }).include('#chu-quan').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
       expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`), `${home.file}, ${seen}`).toEqual([]);
     }
+    await licence(page).focus();
+    expect(await licence(page).evaluate((link) => getComputedStyle(link, '::before').outlineStyle), 'the ring of the focus runs around its ground').toBe('solid');
     await expect(licence(page)).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
     await expect(licence(page)).toHaveAttribute('rel', 'noopener noreferrer');
     await expect(licence(page)).toHaveAttribute('target', '_blank');
@@ -235,7 +237,8 @@ test('a phone never asks for the second pose of Pan; a wide window does', async 
   expect(asked.filter((f) => f.startsWith('pan-phai-'))).toEqual(isPhone(testInfo) ? [] : ['pan-phai-380.webp']);
 });
 
-/** Words of the part that leave the window or their card, are cut, lie on other words or under a picture; pins and legends that are covered, if only by a corner. */
+/** Words of the part that leave the window or their card, are cut, lie on other words or under a picture; pins, legends and the ground
+    of the licence line that are covered, if only by a corner; a dotted line that does not lead from the finger to the pin of this shop. */
 const faults = (section) => {
   const out = [];
   const wide = document.documentElement.clientWidth;
@@ -288,20 +291,55 @@ const faults = (section) => {
     const r = pin.querySelector('img').getBoundingClientRect();
     if (!document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).includes(pin.querySelector('path'))) out.push(`the logo is not in the pin ${pin.className}`);
   }
-  for (const line of section.querySelectorAll('.pan-net g path')) {
-    if (!line.checkVisibility()) continue;
-    for (let part = 0; part <= 1; part += 0.02) {
-      const at = line.getPointAtLength(part * line.getTotalLength()).matrixTransform(line.getScreenCTM());
-      if (document.elementsFromPoint(at.x, at.y).includes(legend)) out.push('the dotted line lies on the legend');
+  const licence = section.querySelector('.pan-nguon');
+  if (!hidden(licence)) {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const press = licence.getBoundingClientRect();
+    const style = getComputedStyle(licence, '::before');
+    const [x, y, w, h] = ['left', 'top', 'width', 'height'].map((side) => parseFloat(style[side]));
+    const ground = { left: press.left + x, right: press.left + x + w, top: press.top + y, bottom: press.top + y + h };
+    const words = lines.find((line) => line.holder === licence).r;
+    if (style.backgroundColor !== getComputedStyle(legend).backgroundColor || style.backgroundColor === getComputedStyle(licence).backgroundColor) out.push('the licence line has no small ground in the colour of the paper');
+    const around = { left: words.left - ground.left, right: ground.right - words.right, top: words.top - ground.top, bottom: ground.bottom - words.bottom };
+    for (const side in around) if (around[side] < 0.15 * rem || around[side] > 0.5 * rem) out.push(`${(around[side] / rem).toFixed(2)} rem of ground at the ${side} of the licence line`);
+    if (press.height < 2.74 * rem || press.width < words.width + 1.5 * rem) out.push('the licence line is hard to press');
+    // the line around the card is 3.5 px wide, and its corners are round
+    for (const px of [ground.left - 4, ground.right + 4]) for (const py of [ground.top - 4, ground.bottom + 4]) if (!document.elementsFromPoint(px, py).includes(licence.closest('.pan-mat'))) out.push('the ground of the licence line touches the edge of the card');
+    for (let i = 0; i < 40; i++) for (let j = 0; j < 8; j++) {
+      const top = coversAt(ground.left + (w * (i + 0.5)) / 40, ground.top + (h * (j + 0.5)) / 8);
+      if (top !== licence && !(i % 39 === 0 && j % 7 === 0)) out.push(`the ground of the licence line is under ${top?.closest('[class]').getAttribute('class')}`); // but for its round corners
     }
+  }
+  const drawn = [...section.querySelectorAll('.pan-net g path')].filter((line) => line.getClientRects().length); // for a path in a hidden g checkVisibility says true
+  if (drawn.length !== 1) out.push(`${drawn.length} dotted lines`);
+  for (const line of drawn) {
+    const along = (part) => line.getPointAtLength(part * line.getTotalLength()).matrixTransform(line.getScreenCTM());
+    for (let part = 0; part <= 1; part += 0.02) {
+      const under = document.elementsFromPoint(along(part).x, along(part).y);
+      for (const [thing, name] of [[legend, 'the legend'], [licence, 'the licence line'], ...pins.map((pin) => [pin.querySelector('path'), `the pin ${pin.className}`])]) if (under.includes(thing)) out.push(`the dotted line lies on ${name}`);
+    }
+    const unit = parseFloat(getComputedStyle(section.querySelector('.pan-san')).fontSize) / 10; // of the card
+    const tip = section.querySelector('.pan-mat:is(.pan:not(.is-ep) .vn, .is-ep .ep) .minh svg').getBoundingClientRect();
+    const toTheTip = Math.hypot(along(1).x - tip.left - tip.width / 2, along(1).y - tip.top - tip.height / 2) / unit;
+    if (toTheTip < 6 || toTheTip > 16) out.push(`the dotted line ends ${Math.round(toTheTip)} units from the pin of this shop`);
+    // her pointing hand is the right quarter of her picture
+    let toTheHand = Infinity;
+    const { data, width } = paper.getImageData(0, 0, paper.canvas.width, paper.canvas.height);
+    for (let i = 3; i < data.length; i += 4) {
+      const px = ((i - 3) / 4) % width;
+      if (data[i] > 128 && px > width * 0.75) toTheHand = Math.min(toTheHand, Math.hypot(panAt.left + px - along(0).x, panAt.top + Math.floor((i - 3) / 4 / width) - along(0).y) / unit);
+    }
+    if (toTheHand < 10 || toTheHand > 25) out.push(`the dotted line begins ${Math.round(toTheHand)} units from the hand of Pan`);
   }
   section.querySelector('.pan-nguoi').style.pointerEvents = '';
   return [...new Set(out)];
 };
 
-// Where things stand on the two maps, in the units of their drawings (a thousandth of a side).
-const TIPS = { vn: { oola: [446, 183] }, ep: { xoday: [703, 814], banhmi: [573, 828], oola: [581, 877] } };
-const VIETNAM = readFileSync(new URL('../../src/pan/ban-do-viet-nam.svg', import.meta.url), 'utf8');
+// Where things stand on the two maps, in the units of their drawings (a thousandth of a side), and the colours of the pins.
+const [COPPER, GOLD, PAPER] = ['rgb(154, 78, 30)', 'rgb(247, 221, 174)', 'rgb(255, 251, 243)'];
+const PINS = { vn: { oola: [446, 183, COPPER] }, ep: { xoday: [801, 624, PAPER], banhmi: [362, 674, PAPER], oola: [389, 838, GOLD] } };
+const [VIETNAM, ECOPARK] = ['viet-nam', 'ecopark'].map((map) => readFileSync(new URL(`../../src/pan/ban-do-${map}.svg`, import.meta.url), 'utf8'));
+const FRAMES = Object.fromEntries([['vn', VIETNAM], ['ep', ECOPARK]].map(([side, map]) => [side, map.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number)]));
 const ISLANDS = [...VIETNAM.matchAll(/<circle cx="(\d+)" cy="(\d+)" r="7"/g)].map(([, x, y]) => [Number(x), Number(y)]);
 const group = (islands) => ({ left: Math.min(...islands.map(([x]) => x)) - 7, right: Math.max(...islands.map(([x]) => x)) + 7, bottom: Math.max(...islands.map(([, y]) => y)) + 7 });
 const GROUPS = { 'Hoàng Sa': group(ISLANDS.filter(([, y]) => y < 600)), 'Trường Sa': group(ISLANDS.filter(([, y]) => y > 600)) };
@@ -319,13 +357,15 @@ const eastCoast = async (page) => {
     return coast;
   });
 };
-/** The tip of each pin under the name of its logo, and the box of each name, in the units of the map that shows. */
-const placesOnTheMap = (section, side) => {
+/** The tip and the colour of each pin under the name of its logo and the box of each name, in the units of the map that shows; how far the legend stands from the edges of the card, in px. */
+const placesOnTheMap = (section, [side, [left, top, across]]) => {
   const map = section.querySelector(`.pan-mat.${side} .pan-bd`).getBoundingClientRect();
-  const unit = map.width / 1660;
-  const [x, y] = [(px) => (px - map.left) / unit - 210, (px) => (px - map.top) / unit - 40];
+  const unit = map.width / across;
+  const [x, y] = [(px) => (px - map.left) / unit + left, (px) => (px - map.top) / unit + top];
+  const [card, legend] = ['.pan-the', `.pan-mat.${side} .pan-cg`].map((sel) => section.querySelector(sel).getBoundingClientRect());
   return {
-    tips: [...section.querySelectorAll(`.pan-mat.${side} .pan-ghim`)].map((pin) => { const r = pin.querySelector('svg').getBoundingClientRect(); return [pin.querySelector('img').src.match(/logo-([a-z]+)/)[1], [x(r.left + r.width / 2), y(r.top + r.height / 2)]]; }),
+    legend: { top: legend.top - card.top, right: card.right - legend.right, bottom: card.bottom - legend.bottom },
+    pins: [...section.querySelectorAll(`.pan-mat.${side} .pan-ghim`)].map((pin) => { const r = pin.querySelector('svg').getBoundingClientRect(); return [pin.querySelector('img').src.match(/logo-([a-z]+)/)[1], [x(r.left + r.width / 2), y(r.top + r.height / 2), getComputedStyle(pin.querySelector('path')).fill]]; }),
     names: [...section.querySelectorAll(`.pan-mat.${side} .pan-dao b`)].map((b) => { const r = b.getBoundingClientRect(); return { name: b.textContent, left: x(r.left), right: x(r.right), top: y(r.top), bottom: y(r.bottom) }; }),
   };
 };
@@ -351,7 +391,7 @@ test('the drawing of Việt Nam has both groups of islands, east of the mainland
 
 test.describe('no word, no pin and no legend is cut or covered, each pin stands on its place, Hoàng Sa and Trường Sa stand on the card, on both sides, in both languages, also with the text at 200%', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
-  for (const width of [320, 351, 352, 360, 390, 616, 704, 744, 767, 768, 800, 1099, 1100, 1280, 1920]) {
+  for (const width of [320, 351, 352, 360, 390, 616, 704, 744, 767, 768, 800, 1099, 1100, 1152, 1153, 1280, 1920]) {
     test(`${width} px`, async ({ page }, testInfo) => {
       test.skip(isPhone(testInfo), 'sizes are set here, once is enough');
       const coast = await eastCoast(page);
@@ -361,6 +401,7 @@ test.describe('no word, no pin and no legend is cut or covered, each pin stands 
         await settled(page);
         for (const percent of [100, 200]) {
           await page.evaluate((p) => { document.documentElement.style.fontSize = p === 100 ? '' : `${p}%`; }, percent);
+          const legends = {};
           for (const side of ['vn', 'ep']) {
             await page.locator(`[data-mat="${side}"]`).click();
             await part(page).evaluate((e) => e.scrollIntoView({ block: 'start', behavior: 'instant' }));
@@ -368,9 +409,10 @@ test.describe('no word, no pin and no legend is cut or covered, each pin stands 
             expect(await part(page).evaluate(faults), at).toEqual([]);
             // under 360 px other parts of the page are a little too wide at 200% (see layout.spec.js)
             if (width >= 360 || percent === 100) expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBeLessThanOrEqual(0);
-            const { tips, names: places } = await part(page).evaluate(placesOnTheMap, side);
-            expect(tips.map(([shop]) => shop).sort(), at).toEqual(Object.keys(TIPS[side]).sort());
-            for (const [shop, tip] of tips) for (const i of [0, 1]) expect(Math.abs(tip[i] - TIPS[side][shop][i]), `${at}: the pin of ${shop} stands at ${tip.map(Math.round)}`).toBeLessThan(3);
+            const { pins, names: places, legend } = await part(page).evaluate(placesOnTheMap, [side, FRAMES[side]]);
+            legends[side] = legend;
+            expect(pins.map(([shop, [, , colour]]) => [shop, colour]).sort(), at).toEqual(Object.entries(PINS[side]).map(([shop, [, , colour]]) => [shop, colour]).sort());
+            for (const [shop, tip] of pins) for (const i of [0, 1]) expect(Math.abs(tip[i] - PINS[side][shop][i]), `${at}: the pin of ${shop} stands at ${tip.slice(0, 2).map(Math.round)}`).toBeLessThan(3);
             if (side === 'vn') {
               expect(places.map((place) => [place.name, misplaced(place, coast)]), at).toEqual([['Hoàng Sa', []], ['Trường Sa', []]]);
               const names = await page.locator('.pan-dao b').evaluateAll((e) => e.map((b) => ({ name: b.textContent, size: parseFloat(getComputedStyle(b).fontSize), seen: b.checkVisibility({ visibilityProperty: true, opacityProperty: true }) })));
@@ -378,6 +420,8 @@ test.describe('no word, no pin and no legend is cut or covered, each pin stands 
               for (const n of names) expect(n.size, `${at}: ${n.name}`).toBeGreaterThanOrEqual((11 * percent) / 100);
             }
           }
+          const apart = Object.fromEntries(Object.keys(legends.vn).map((edge) => [edge, Math.abs(legends.vn[edge] - legends.ep[edge])]));
+          expect(Math.max(apart.right, Math.min(apart.top, apart.bottom)), `${file} at ${width} px, ${percent}%: both legends in the same corner`).toBeLessThan(1);
         }
       }
     });
@@ -418,7 +462,7 @@ test('on paper there are no buttons, and the boxes of the legend keep the colour
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.pan-nut')).toBeHidden();
   const boxes = await page.locator('.pan-cg i').evaluateAll((all) => all.map((box) => getComputedStyle(box)).map((c) => [c.printColorAdjust, c.backgroundColor === 'rgba(0, 0, 0, 0)']));
-  expect(boxes).toEqual(Array(9).fill(['exact', false]));
+  expect(boxes).toEqual(Array(10).fill(['exact', false]));
 });
 
 test('the card stands on the page’s own margins, in every layout and also in a build with every other part', async ({ page }, testInfo) => {
