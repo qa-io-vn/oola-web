@@ -2,15 +2,17 @@
    The card (.pan-san) is 70 em wide, 35 em when narrow, and 1 em is a part of its width: Pan, the map, the pins and the
    dotted line keep their places at every size, only words have a smallest size. The maps are drawn in units of 1000:
    --x and --y are their 0,0 on the card, --k is one unit; the same numbers stand in pan.mjs, for the dotted line.
-   Four layouts, chosen by the width of the part in rem, so enlarged text gets the layout of a narrower window:
-     under 22rem (a small phone, large text)  the legend under the map, as wide as the card
-     up to 48rem                              the upright card, the words above it
-     from 48rem                               the wide card, the words above it
-     from 68.75rem                            the wide card beside the words
+   Four layouts, chosen by the room between the margins of the page, in rem, so enlarged text gets the layout of a narrower
+   window. The margins grow with the text too, so the width of the window would tell nothing about the room for the card.
+     under 20rem (a small phone, large text)  the legend under the map, as wide as the card
+     up to 43rem (a window of 768 px)         the upright card, the words above it
+     from 43rem                               the wide card, the words above it
+     from 61.1rem (a window of 1100 px)       the wide card beside the words
+   A browser that does not know containers gets the upright card at every width.
    The flat shadow under Pan is a part of her drawing, the one shadow of the site. */
-.pan { --giay: #fffbf3; --nuoc: #c4deda; --dat: #f1e4d0; --vung-v1: var(--den); --vung-v2: #f7ddae; --vung-v3: #a9c08a; --vung-k1: #9db87f; --vung-k2: #f0c88b; --vung-k3: #cfdba8; --vung-k4: var(--den); --vung-k5: var(--dong); --muc-pan: #2b1d16; --goc-the: 5em 1.2em 5em 1.2em; padding: var(--cao) 0; overflow: clip; container: pan / inline-size; }
+.pan { --giay: #fffbf3; --nuoc: #c4deda; --dat: #f1e4d0; --vung-v1: var(--den); --vung-v2: #f7ddae; --vung-v3: #a9c08a; --vung-k1: #9db87f; --vung-k2: #f0c88b; --vung-k3: #cfdba8; --vung-k4: var(--den); --vung-k5: var(--dong); --muc-pan: #2b1d16; --goc-the: 5em 1.2em 5em 1.2em; padding-top: var(--cao); padding-bottom: var(--cao); overflow: clip; container: pan / inline-size; }
 .pan img, .pan svg { max-width: none; }
-.pan-hop { max-width: calc(80rem + 2 * var(--m)); margin: 0 auto; padding: 0 var(--m); }
+.pan-hop { max-width: 80rem; margin: 0 auto; }
 .pan .than { margin-top: 1rem; }
 .pan-quan { display: grid; gap: 0.625rem; margin-top: 1.25rem; }
 .pan-quan li { display: flex; align-items: center; gap: 0.6875rem; font-weight: 600; line-height: 1.2; }
@@ -20,7 +22,7 @@
 .pan-quan em { padding: 0.3125rem 0.5rem 0.25rem; border-radius: 0.375rem; background: var(--dong); color: var(--giay); font-size: 0.8125rem; font-style: normal; line-height: 1; }
 
 /* ---------- the card and its two sides ---------- */
-.pan-san { --k: 0.035em; --x: -0.5em; --y: 0.4em; position: relative; width: 35em; height: 49.8em; margin: 4.5rem auto 0; font-size: calc(min(100cqw - 2 * var(--m), 26.25rem) / 35); }
+.pan-san { --k: 0.035em; --x: -0.5em; --y: 0.4em; position: relative; width: 35em; height: 49.8em; margin: 4.5rem auto 0; font-size: calc(min(100vw - 2 * var(--m), 26.25rem) / 35); font-size: calc(min(100cqw, 26.25rem) / 35); }
 .pan-the { position: absolute; inset: 0; perspective: 220em; }
 .pan-lat { position: absolute; inset: 0; transform-style: preserve-3d; }
 .is-ep .pan-lat { transform: rotateY(180deg); }
@@ -56,7 +58,7 @@
 .pan-cg b { display: block; margin-bottom: 0.35em; font-size: 1.2em; font-weight: 700; line-height: 1.2; }
 .pan-cg ul { display: grid; gap: 0.35em; }
 .pan-cg li { display: flex; align-items: center; gap: 0.6em; white-space: nowrap; }
-.pan-cg i { flex: none; width: 1.3em; height: 1em; border: 2px solid var(--nau); border-radius: 0.3em; }
+.pan-cg i { -webkit-print-color-adjust: exact; print-color-adjust: exact; flex: none; width: 1.3em; height: 1em; border: 2px solid var(--nau); border-radius: 0.3em; }
 .pan-cg .m-ghim { width: 0.9em; height: 0.9em; margin: 0 0.2em 0.15em; border-radius: 50% 50% 50% 0; background: var(--dong); transform: rotate(-45deg); }
 .m-v1 { background: var(--vung-v1); }
 .m-v2 { background: var(--vung-v2); }
@@ -98,7 +100,7 @@
 .is-dung .pan-dung .chay { display: inline; }
 
 /* too narrow for the legend on the map: both sides grow by the legend, which stands under the map; Pan stands on its edge */
-@container pan (max-width: 21.99rem) {
+@container pan (max-width: 19.99rem) {
   .pan-san { display: grid; height: auto; margin-top: 1.75rem; }
   .pan-the, .pan-mat, .pan-cg, .pan-nguoi, .pan-loi { position: relative; inset: auto; }
   .pan-lat { position: relative; display: grid; }
@@ -113,8 +115,15 @@
   .pan-nut { gap: 0.5rem; }
   .pan-nut [data-mat] { padding: 0 1rem; }
 }
-@container pan (min-width: 48rem) {
-  .pan-san { width: 70em; height: 50em; margin: 2.5rem 0 0 calc((100% - 85em) / 2 + 15em); font-size: calc(min((100cqw - 2 * var(--m)) / 1.215, 43.75rem) / 70); }
+/* text twice as large on a phone: the name of the islands in two lines, as one would reach the coast, and the tail of the
+   bubble smaller and further left, off the pin */
+@container pan (max-width: 10.5rem) {
+  .hoang-sa { --bo: 640; --nua: calc(1.75 * var(--chu-dao)); }
+  .hoang-sa b { width: min-content; text-align: center; white-space: normal; }
+  .pan-loi::after { left: 0.9em; bottom: -0.45em; width: 0.6em; height: 0.6em; }
+}
+@container pan (min-width: 43rem) {
+  .pan-san { width: 70em; height: 50em; margin: 2.5rem 0 0 calc((100% - 85em) / 2 + 15em); font-size: calc(min(100cqw / 1.215, 43.75rem) / 70); }
   .pan-mat { border-radius: 6em 1.4em 6em 1.4em; }
   .pan-mat.vn { --k: 0.05em; --x: 5.6em; --y: 0em; }
   .pan-mat.ep { --k: 0.047em; --x: 4.4em; --y: 1.2em; }
@@ -130,30 +139,34 @@
   .is-ep .p-len { opacity: 0; }
   .pan-loi { left: -6em; top: 2.9em; bottom: auto; }
 }
-@container pan (min-width: 68.75rem) {
+@container pan (min-width: 61.1rem) {
   .pan-hop { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "chu san" "chu nut"; align-items: center; }
   .pan-chu { grid-area: chu; padding-right: 1.5rem; }
   .pan-chu .dap { font-size: min(var(--c-dap), 3.375rem); }
-  .pan-san { grid-area: san; margin: 0 0 0 15em; font-size: calc(min((100cqw - 2 * var(--m) - 21.8rem) / 1.215, 43.75rem) / 70); }
+  .pan-san { grid-area: san; margin: 0 0 0 15em; font-size: calc(min((100cqw - 21.8rem) / 1.215, 43.75rem) / 70); }
   .pan-nut { grid-area: nut; justify-content: flex-end; margin-top: 1.125rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .pan-lat { transition: transform 0.8s cubic-bezier(0.45, 0.05, 0.35, 1); }
-  .pan-mat { transition: visibility 0s 0.4s; }
+  /* the side that comes is there at once, the one that goes is taken away when its back is turned: the card passes its edge
+     after 0.33s, and a moment without either side would show as a flash */
+  .pan:not(.is-ep) .pan-mat.ep, .is-ep .pan-mat.vn { transition: visibility 0s 0.4s; }
   .pan-nguoi img { transition: opacity 0s 0.4s; }
   .is-lat .pan-nguoi { animation: pan-nhay 0.8s ease-in-out; }
   .is-lat .pan-loi { animation: pan-loi 0.8s ease-in-out; }
-  /* the same movement under a second name: it starts again at each turn */
+  .is-lat .pan-net mask path { animation: pan-net 0.6s 0.65s ease-out both; }
+  /* the same movements under a second name: they start again at each turn */
   .is-lat.is-ep .pan-nguoi { animation-name: pan-nhay-ep; }
   .is-lat.is-ep .pan-loi { animation-name: pan-loi-ep; }
-  .is-lat .pan-net mask path { animation: pan-net 0.6s 0.65s ease-out both; }
+  .is-lat.is-ep .pan-net mask path { animation-name: pan-net-ep; }
   .is-chay .pan-nut [aria-pressed="true"] i { animation: pan-vach 5s linear; }
   @keyframes pan-nhay { 50% { transform: translateY(-2.6em) rotate(-2.5deg); } }
   @keyframes pan-nhay-ep { 50% { transform: translateY(-2.6em) rotate(-2.5deg); } }
   @keyframes pan-loi { 50% { transform: scale(0.88); } }
   @keyframes pan-loi-ep { 50% { transform: scale(0.88); } }
   @keyframes pan-net { from { stroke-dashoffset: 1.1; } }
+  @keyframes pan-net-ep { from { stroke-dashoffset: 1.1; } }
   @keyframes pan-vach { to { transform: scaleX(1); } }
 }
 @media print {

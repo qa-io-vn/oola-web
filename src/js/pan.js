@@ -64,9 +64,11 @@
   });
   if (!onScreen) {
     new IntersectionObserver(function (entries) {
-      onScreen = entries[entries.length - 1].isIntersecting;
+      var seen = entries[entries.length - 1];
+      // a card taller than a low window never shows 0.4 of itself: there it is enough that it fills most of the window
+      onScreen = seen.intersectionRatio >= 0.4 || seen.intersectionRect.height >= 0.6 * window.innerHeight;
       update();
-    }, { threshold: 0.4 }).observe(card);
+    }, { threshold: [0, 0.1, 0.2, 0.3, 0.4] }).observe(card);
   }
   stop(stopped);
   row.hidden = false;
