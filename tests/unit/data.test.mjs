@@ -97,6 +97,10 @@ describe('shop: shapes of the other fields', () => {
     for (const v of [true, false, null]) ok(validateShop, shop({ tray: v }));
     for (const v of ['yes', 1, 'true']) bad(validateShop, shop({ tray: v }), /tray/);
   });
+  test('pan: true, false or null only', () => {
+    for (const v of [true, false, null]) ok(validateShop, shop({ pan: v }));
+    for (const v of ['yes', 1, 'true']) bad(validateShop, shop({ pan: v }), /pan/);
+  });
   test('addressParts: only the four schema.org parts', () => {
     ok(validateShop, shop({ addressParts: { streetAddress: 'a', addressRegion: 'b' } }));
     bad(validateShop, shop({ addressParts: { street: 'a' } }), /addressParts/);

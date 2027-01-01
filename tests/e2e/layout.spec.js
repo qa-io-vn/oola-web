@@ -164,8 +164,8 @@ test.describe('the numbers of the layout', () => {
       const [call, answer] = [section.querySelector('.goi'), section.querySelector('.dap')];
       return { ground: getComputedStyle(section).backgroundColor, call: call.textContent, answerStandsUnderTheCall: answer.getBoundingClientRect().top >= call.getBoundingClientRect().bottom - 1, tile: getComputedStyle(answer).backgroundColor, answerLeft: Math.round(answer.getBoundingClientRect().left - call.getBoundingClientRect().left) };
     }));
-    expect(parts.map((part) => part.ground)).toEqual([CREAM, WHITE, CREAM, SAND, CREAM, SAND]);
-    expect(parts.map((part) => part.tile)).toEqual([COPPER, COPPER, COPPER, CHARCOAL, COPPER, COPPER]);
+    expect(parts.map((part) => part.ground)).toEqual([CREAM, WHITE, CREAM, SAND, CREAM, CREAM, SAND]);
+    expect(parts.map((part) => part.tile)).toEqual([COPPER, COPPER, COPPER, CHARCOAL, COPPER, COPPER, COPPER]);
     for (const part of parts) {
       expect(part.call).toMatch(/^“[^“”]+”$/);
       expect(part.answerStandsUnderTheCall, part.call).toBe(true);
@@ -410,11 +410,14 @@ const bannerOf = (page) =>
     };
   });
 
+/** The three tests of the banner open more than fifty pages each: about 23 s, and more while the computer is busy. */
+const MANY_PAGES_MS = 90_000;
 const SIDE_BY_SIDE_FROM = { width: 760, widthToHeight: 6 / 5 };
 const LEAST_SCENE_UNDER_THE_WORDS_REM = 9;
 const SHOP_FRONT_LEAST_HEIGHT_REM = 28;
 
 test('the banner of a window at least 6:5 and 760 px wide: with the header it is the first screen, down to the bar where a bar sticks; the shop front fills its height at the right and its picture spans the window, so the lawn reaches the left edge; the words stand top left, each of the call and the answer on one line, and touch neither the shop nor the terrace', async ({ page }, testInfo) => {
+  test.setTimeout(MANY_PAGES_MS);
   test.skip(isPhone(testInfo), 'sizes are set here, once is enough');
   for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080], [2560, 1440], [1024, 768], [900, 700], [900, 750], [1200, 675], [1200, 1000], [1440, 1080], [1600, 1000], [3840, 1080], [3840, 2160], [899, 700], [800, 640]]) {
     expect(width >= SIDE_BY_SIDE_FROM.width && width / height >= SIDE_BY_SIDE_FROM.widthToHeight, `${width} x ${height}`).toBe(true);
@@ -529,6 +532,7 @@ test('the banner is never taller than about 1100 px; in a low window that shows 
 });
 
 test('the banner of a phone, an upright tablet or a nearly square window: the words first, then the shop front in the rest of the first screen, never smaller than 9 rem and its ground never behind the bar; only a low window held sideways, where the words fill the screen, gives the drawing a screen of its own below them', async ({ page }) => {
+  test.setTimeout(MANY_PAGES_MS);
   const FIRST_SCREEN_HOLDS_IT = true;
   const DRAWING_ON_ITS_OWN_SCREEN = false;
   const windows = [
@@ -577,6 +581,7 @@ test('the banner of a phone, an upright tablet or a nearly square window: the wo
 });
 
 test('the answer of the banner leads the page: in every window it is one line and at least as large as each answer below it, in both languages', async ({ page }, testInfo) => {
+  test.setTimeout(MANY_PAGES_MS);
   test.skip(isPhone(testInfo), 'sizes are set here, once is enough');
   for (const [width, height] of [[320, 640], [390, 844], [600, 900], [768, 1024], [760, 633], [900, 700], [900, 750], [900, 751], [1024, 768], [1200, 1000], [1200, 1001], [1280, 665], [1280, 1100], [1440, 900], [1440, 1201], [1920, 1080], [2560, 1440], [3840, 1080]]) {
     await page.setViewportSize({ width, height });
@@ -657,7 +662,7 @@ test('nothing lies over a link or a button: a tap at its middle reaches it', asy
       const covered = await page.evaluate(() => {
         const out = [];
         for (const e of document.querySelectorAll('a[href], button')) {
-          if (e.matches('.skip') || !e.getClientRects().length) continue;
+          if (e.matches('.skip') || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') continue;
           e.scrollIntoView({ block: 'center', behavior: 'instant' });
           const r = e.getClientRects()[0];
           const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);

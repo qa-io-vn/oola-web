@@ -43,7 +43,7 @@ export const URL_RULES = {
   facebook: { re: /^https:\/\/(www\.|m\.)?facebook\.com\/[A-Za-z0-9._\/-]+$/, msg: 'a https://www.facebook.com/... link' },
 };
 
-export const SHOP_KEYS = ['area', 'line', 'address', 'addressParts', 'mapsLink', 'phone', 'zalo', 'facebook', 'legalName', 'hours', 'holidays', 'parking', 'seating', 'tray'];
+export const SHOP_KEYS = ['area', 'line', 'address', 'addressParts', 'mapsLink', 'phone', 'zalo', 'facebook', 'legalName', 'hours', 'holidays', 'parking', 'seating', 'tray', 'pan'];
 /** The fields that are a text or a { vi, en } pair. */
 export const SHOP_TEXTS = ['area', 'line', 'address', 'holidays', 'parking', 'seating'];
 
@@ -63,6 +63,7 @@ export function validateShop(s) {
     fail(f, 'phone must look like a Vietnamese number (0... or +84..., 10 or 11 digits) or be null');
   for (const [k, r] of Object.entries(URL_RULES)) if (filled(s[k]) && !r.re.test(s[k].trim())) fail(f, `${k} must be ${r.msg}, or null`);
   if (s.tray !== null && typeof s.tray !== 'boolean') fail(f, 'tray must be true (the shop has the two-cup tray), false or null');
+  if (s.pan !== null && typeof s.pan !== 'boolean') fail(f, 'pan must be true (the home page shows Pan and the map that turns over), false or null');
   if (!Array.isArray(s.hours)) fail(f, 'hours must be a list ([] until the shop gives its hours)');
   const seen = new Set();
   for (const [i, r] of s.hours.entries()) {

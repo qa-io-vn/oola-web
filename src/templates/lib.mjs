@@ -171,6 +171,7 @@ export function known(shop, menu) {
     parking: text(shop.parking, 'vi') !== '',
     seating: text(shop.seating, 'vi') !== '',
     tray: shop.tray === true,
+    pan: shop.pan === true,
     menu: allItems(menu).length > 0,
     shelf: onShelf(menu).length > 0,
     fresh: newDishes(menu).length > 0,

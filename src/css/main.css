@@ -5,6 +5,7 @@
    The colours are those of the shop itself: the copper of the counter and the walls, the charcoal of the plaster, the
    light of the lamps, cream of the milk, and a sand band mixed from them. Shapes: a ring, a straw, a leaf (round with two
    pointed corners), a shelf line. No shadow, no gradient, no other rounding. Natural colours only inside a ring or a cup.
+   The part with Pan and the map has a stylesheet of its own, pan.css, and there her flat shadow.
    Sizes: up to 899 px the phone layout, from 900 px the wide one. The banner alone follows the shape of the window: a
    window from 760 px wide that is at least 6:5 (wider than tall) shows the words beside the shop front, any other one
    the words above it. All sizes are in rem; from 1440 px up the root size grows with the window, so the whole page is

@@ -38,5 +38,6 @@
   "holidays": null,
   "parking": null,
   "seating": null,
-  "tray": null
+  "tray": null,
+  "pan": true
 }

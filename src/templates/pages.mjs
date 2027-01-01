@@ -5,6 +5,7 @@
 import { esc, href, filled, text, textLang, tx, formatPrice, phoneDigits, nbsp, addressText, shortAddress, wholeWeekHours, midSentence, allItems, onShelf, newDishes, addOns, samePrice, dishesWithoutToppings, dishOfDayChoices, dishShownWithoutScript, answerRows, columns, dishId, safeJson, asset, PAGES } from './lib.mjs';
 import { art, artSize, ring, standing, directions, ext, lineOf, shopName } from './layout.mjs';
 import { icon } from './icons.mjs';
+import { panAndTheMap } from './pan.mjs';
 import { S, TAGLINE } from './strings.mjs';
 
 /** The name in the page's language, the other name under it. */
@@ -144,6 +145,12 @@ function tray(lang) {
   return `<section class="khay nen-trang" id="hai-ly" aria-labelledby="khay-t"><div class="hop hai-cot"><div>${callAndAnswer(t.trayCall, t.trayAnswer, 'khay-t')}<p class="than">${t.trayText}</p></div><div class="tranh">${art(lang, 'khay-quai', 464, 508, { alt: t.trayAlt })}</div></div></section>`;
 }
 
+/** Pan, who owns the shop, and the map that turns over: only while data/shop.json says "pan": true. */
+function owner(lang) {
+  const t = S[lang];
+  return panAndTheMap(lang, { heading: callAndAnswer(t.panCall, t.panAnswer, 'chu-quan-t'), headingId: 'chu-quan-t' });
+}
+
 /** Where the shop is: the answer names the area once it is known; each further fact brings its own line. */
 function place(d, lang) {
   const t = S[lang];
@@ -182,6 +189,7 @@ function home(d, lang) {
     k.sugar ? sweet(d, lang) : '',
     k.toppings ? toppings(d, lang) : '',
     k.tray ? tray(lang) : '',
+    k.pan ? owner(lang) : '',
     k.visit ? place(d, lang) : '',
   ].filter(Boolean).join('\n');
 }

@@ -74,7 +74,7 @@ describe('the committed data: the real site', () => {
     assert.match(withoutOwnerSentencesAboutToday('Hôm nay có món mới. “Oola ơi, hôm nay uống gì?”'), /hôm nay/i);
     assert.doesNotMatch(withoutOwnerSentencesAboutToday('“Oola ơi,   hôm nay\nuống gì?” Here’s today’s   pick! “Oola, what shall I drink today?”'), /hôm nay|today/i);
   });
-  test('home: the banner, the dish of the day, the shelf, the new dishes, the toppings, the place; each opens with its call and its answer', () => {
+  test('home: the banner, the dish of the day, the shelf, the new dishes, the toppings, Pan and the map, the place; each opens with its call and its answer', () => {
     const home = page(r.dist, 'index.html');
     assert.match(home, /<h1 class="goi-dap" id="reo"><span class="goi">“Khát rồi, uống gì đây\?”<\/span> <span class="dap">Một ngụm, ô la!<\/span><\/h1>/);
     assert.match(home, /<p class="than"><span class="cau">Trà ô long đậm vị\.<\/span> <span class="cau">S02 Thuỷ Tiên 1, Ecopark\.<\/span> <span class="cau">Mở cửa 07:00 – 23:00 mỗi ngày\.<\/span><\/p><p class="nuts"><a class="nut" href="thuc-don\.html">Xem thực đơn<\/a><a class="nut phu" href="https:\/\/maps\.app\.goo\.gl\/HxNujAkt5Nd2BVvV8"[^>]*>Chỉ đường/);
@@ -84,13 +84,14 @@ describe('the committed data: the real site', () => {
       ['ke-t', '“Trà gì nào?”', 'Kệ nhà Oola đây!'],
       ['moi-t', '“Có gì mới không?”', 'Trong vòng có món mới!'],
       ['them-t', '“Thêm gì vào ly?”', 'Topping nào cũng 10.000đ.'],
+      ['chu-quan-t', '“Ai là chủ quán thế?”', 'Pan đây!'],
       ['quan-t', '“Quán ở đâu nhỉ?”', 'Quán ở Ecopark.'],
     ]);
-    assert.deepEqual([...home.matchAll(/<section class="([^"]+)"/g)].map((m) => m[1]), ['mo-dau nen-sua', 'mon-ngay nen-trang', 'ke nen-sua', 'moira nen-cat', 'them nen-sua', 'quan nen-cat']);
+    assert.deepEqual([...home.matchAll(/<section class="([^"]+)"/g)].map((m) => m[1]), ['mo-dau nen-sua', 'mon-ngay nen-trang', 'ke nen-sua', 'moira nen-cat', 'them nen-sua', 'pan nen-sua', 'quan nen-cat']);
     assert.match(home, /<div class="oola-lon" data-dish-of-day><img class="ruot" src="assets\/art\/ruot-lua-mach\.svg" width="100" height="100" alt="" loading="lazy" decoding="async"><img class="net" src="assets\/art\/ten-oola\.svg" width="1134" height="412" alt="Tên Oola với hai chiếc lá, trong chữ O là món của ngày" loading="lazy" decoding="async"><\/div>/);
     assert.match(home, /<p class="ten-mon"><a href="thuc-don\.html#mon-o-long-lua-mach" data-dish-link>Ô Long Lúa Mạch<\/a><\/p><p class="gia" data-dish-price>55\.000đ<\/p><p class="nho" data-dish-made>Ô long, lúa mạch rang, sữa, hạt nổ kiều mạch<\/p>/);
     assert.match(home, /<\/p><\/div>\n  <p class="nuts" data-dish-change><template><button class="nut doi-mon" type="button"><svg class="bt" viewBox="0 0 48 48" width="24" height="24" aria-hidden="true" focusable="false">(<path [^>]+\/>)+<\/svg>Đổi món khác<\/button><\/template><\/p><script type="application\/json" id="dish-data">/);
-    assert.equal((home.match(/<button/g) || []).length, 1);
+    assert.equal((home.match(/<button/g) || []).length, 1 + 3, 'the button of the dish of the day and the three of the map');
     assert.doesNotMatch(home, /goi-y|data-button|Chạm vào/);
     const choices = JSON.parse(home.match(/<script type="application\/json" id="dish-data">([\s\S]*?)<\/script>/)[1]);
     assert.equal(choices.length, 47);
@@ -117,10 +118,11 @@ describe('the committed data: the real site', () => {
       ['ke-t', '“Which tea?”', 'Oola’s shelf, right here!'],
       ['moi-t', '“Anything new?”', 'New in the ring!'],
       ['them-t', '“What goes in the cup?”', 'Every topping is 10.000đ.'],
+      ['chu-quan-t', '“Who owns this place?”', 'Pan does!'],
       ['quan-t', '“Where is the shop?”', 'Oola is in Ecopark.'],
     ]);
     assert.match(home, /<p class="nuts" data-dish-change><template><button class="nut doi-mon" type="button"><svg class="bt" [^>]*aria-hidden="true"[^>]*>(<path [^>]+\/>)+<\/svg>Show another pick<\/button><\/template><\/p>/);
-    assert.equal((home.match(/<button/g) || []).length, 1);
+    assert.equal((home.match(/<button/g) || []).length, 1 + 3, 'the button of the dish of the day and the three of the map');
     assert.doesNotMatch(home, /goi-y|data-button|Tap the O/);
     assert.match(home, /<p class="ten-mon"><a href="menu\.html#mon-o-long-lua-mach" data-dish-link>Roasted Barley Oolong Milk Tea<\/a><\/p><p class="en" lang="vi" data-dish-other>Ô Long Lúa Mạch<\/p><p class="gia" data-dish-price>55\.000đ<\/p>/);
     assert.match(home, /<a class="nut phu" href="menu\.html">See all 47 drinks and snacks<\/a>/);
@@ -152,6 +154,10 @@ describe('the committed data: the real site', () => {
   });
   test('only the drawings that a page uses are published; the fonts travel with their licence', () => {
     assert.equal(existsSync(path.join(r.dist, 'assets/art/khay-quai.svg')), false);
+    assert.deepEqual(readdirSync(path.join(r.dist, 'assets/pan')).sort(), readdirSync(path.join(root, 'src/pan')).sort());
+    const withoutPan = build({ ...SHOP, pan: null }, MENU);
+    assert.match(links(withoutPan.dist), /Link check OK/);
+    for (const f of ['pan', 'pan.css', 'pan.js']) assert.equal(existsSync(path.join(withoutPan.dist, 'assets', f)), false, `${f} is not published while no page shows Pan`);
     for (const f of ['Lexend', 'Philosopher', 'PatrickHand']) assert.match(page(r.dist, `assets/fonts/OFL-${f}.txt`), /SIL OPEN FONT LICENSE/i);
     assert.deepEqual(readdirSync(path.join(r.dist, 'assets/fonts')).sort(), ['Lexend-latin.woff2', 'Lexend-vietnamese.woff2', 'OFL-Lexend.txt', 'OFL-PatrickHand.txt', 'OFL-Philosopher.txt', 'PatrickHand-latin.woff2', 'PatrickHand-vietnamese.woff2', 'Philosopher-latin.woff2', 'Philosopher-vietnamese.woff2']);
     assert.match(page(r.dist, 'assets/fonts/OFL-PatrickHand.txt'), /^Copyright \(c\) 2010-2012 Patrick Wagesreiter/);
@@ -183,7 +189,7 @@ describe('the filled fixture (invented facts, test only): every part appears', (
     assert.equal(r.ok, true, r.out);
     assert.match(links(r.dist), /Link check OK/);
   });
-  test('home: shelf (5 at most), new (3 at most), sugar, toppings, tray, place, legal line', () => {
+  test('home: shelf (5 at most), new (3 at most), sugar, toppings, tray, Pan and the map, place, legal line', () => {
     const home = page(r.dist, 'index.html');
     for (const re of [/id="ke-t"/, /id="mon-moi"/, /id="ngot-t"/, /id="topping"/, /id="hai-ly"/, /id="quan"/, /class="chan phap-ly">Hộ kinh doanh Thử · Số 1 Đường Thử, Khu Thử · <a href="tel:\+84900000000">/]) assert.match(home, re);
     assert.deepEqual(callsAndAnswers(home), [
@@ -193,6 +199,7 @@ describe('the filled fixture (invented facts, test only): every part appears', (
       ['ngot-t', '“Ngọt bao nhiêu là vừa?”', 'Có 5 mức, bạn chọn.'],
       ['them-t', '“Thêm gì vào ly?”', 'Thêm topping nhé.'],
       ['khay-t', '“Hai ly thì cầm sao?”', 'Hai ly là vừa một khay.'],
+      ['chu-quan-t', '“Ai là chủ quán thế?”', 'Pan đây!'],
       ['quan-t', '“Quán ở đâu nhỉ?”', 'Quán ở Khu Thử.'],
     ]);
     assert.equal((home.match(/<a class="mon-dung" href="thuc-don\.html#mon-/g) || []).length, 8, 'five on the shelf, three new');

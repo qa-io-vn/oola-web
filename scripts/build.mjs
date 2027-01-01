@@ -50,6 +50,10 @@ for (const [file, html] of pages) {
 for (const f of await readdir(path.join(ROOT, 'src', 'art'))) if (used.has(f)) await cp(path.join(ROOT, 'src', 'art', f), path.join(dist, 'assets', 'art', f));
 await writeFile(path.join(dist, 'assets', 'main.css'), css);
 await writeFile(path.join(dist, 'assets', 'site.js'), await siteScript());
+// the part with Pan: its stylesheet, its script and its pictures, when a page shows it
+const onAPage = (file) => pages.some(([, html]) => html.includes(`assets/${file}`));
+for (const [folder, f] of [['css', 'pan.css'], ['js', 'pan.js']]) if (onAPage(f)) await cp(path.join(ROOT, 'src', folder, f), path.join(dist, 'assets', f));
+for (const f of await readdir(path.join(ROOT, 'src', 'pan'))) if (onAPage(`pan/${f}`)) await cp(path.join(ROOT, 'src', 'pan', f), path.join(dist, 'assets', 'pan', f));
 await cp(path.join(ROOT, 'src', 'fonts'), path.join(dist, 'assets', 'fonts'), { recursive: true });
 // the logo: src/logo/ is its only place; the square mark is also the picture of the browser tab
 await mkdir(path.join(dist, 'assets', 'logo'));

@@ -16,5 +16,6 @@
   "holidays": { "vi": "mùng 1 Tết", "en": "Tết day one" },
   "parking": { "vi": "Gửi xe máy trước cửa thử", "en": "Test motorbike parking at the door" },
   "seating": { "vi": "Mười hai chỗ ngồi thử", "en": "Twelve test seats" },
-  "tray": true
+  "tray": true,
+  "pan": true
 }

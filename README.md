@@ -8,7 +8,7 @@ Giao diện “gọi và đáp”: mỗi phần mở bằng một câu khách g�
 
 | Tiếng Việt | English | Nội dung |
 |---|---|---|
-| `index.html` | `en/index.html` | Banner của màn hình đầu (“Khát rồi, uống gì đây?” và hình mặt tiền quán), cuộn xuống là món của ngày trong chữ O của logo lớn, rồi năm ly trên kệ, món mới trên dải cát, topping, quán ở Ecopark, kệ khép trang |
+| `index.html` | `en/index.html` | Banner của màn hình đầu (“Khát rồi, uống gì đây?” và hình mặt tiền quán), cuộn xuống là món của ngày trong chữ O của logo lớn, rồi năm ly trên kệ, món mới trên dải cát, topping, Pan và tấm bản đồ tự lật, quán ở Ecopark, kệ khép trang |
 | `thuc-don.html` | `en/menu.html` | “Oola ơi, hôm nay uống gì?”: 47 món và 6 topping trong 10 nhóm, mỗi món một ruột vòng đứng trên dòng chấm. Từ 900 px các nhóm xếp hai cột theo thứ tự của `menu.json`: đọc hết cột trái rồi sang cột phải, cắt ở chỗ hai cột dài gần bằng nhau nhất |
 | `tim-quan.html` | `en/find-us.html` | Địa chỉ cũ, tự chuyển về trang chủ |
 
@@ -50,6 +50,15 @@ Ba hàm chọn món nằm trong `src/js/mon-cua-ngay.mjs` (unit test đọc th�
 
 Con số trong “47 món, mời bạn chọn.” và “Xem cả 47 món” **không tính topping**. Thực đơn chưa đủ hai món thì hai câu không ghi số (“Mời bạn chọn.”, “Xem thực đơn”).
 
+## Pan và tấm bản đồ tự lật
+
+Mục “Ai là chủ quán thế?” đứng ngay trước mục “Quán ở đâu nhỉ?” của trang chủ, cả hai tiếng: Pan, cô chủ của ba quán, chỉ lên một tấm thẻ hai mặt, mặt Việt Nam và mặt Ecopark. Bỏ mục này: để `"pan": null` trong `data/shop.json`.
+
+- Thẻ lật mỗi 5 giây, chỉ khi đang nằm trên màn hình. Khách chọn một mặt thì thẻ đứng ở mặt đó; nút cuối dừng hay cho lật tiếp. Máy đặt “giảm chuyển động” thì thẻ không tự lật; tắt JavaScript thì hiện mặt Việt Nam, không có nút.
+- **Hoàng Sa và Trường Sa luôn có tên trên bản đồ Việt Nam, ở mọi cỡ màn hình.** Dòng “© OpenStreetMap” ở mặt Ecopark là điều kiện của giấy phép dữ liệu bản đồ: không được bỏ.
+- HTML ở `src/templates/pan.mjs`, kiểu ở `src/css/pan.css`, cách chạy ở `src/js/pan.js`, hình ở `src/pan/` (hai bản đồ, hai dáng của Pan mỗi dáng ba cỡ, logo ba quán). Chỉ trang chủ tải các tệp này. Chỗ của bản đồ trên thẻ ghi ở hai nơi, `pan.css` (`--x`, `--y`, `--k`) và `pan.mjs` (`CARDS`, đường chấm từ ngón tay Pan): đổi một nơi thì đổi cả hai.
+- Bốn cách xếp, theo bề rộng tính bằng rem nên chữ phóng to thì tự về cách xếp hẹp hơn: dưới 22 rem bảng chú thích nằm dưới bản đồ, tới 48 rem thẻ đứng, từ 48 rem thẻ nằm dưới chữ, từ 68,75 rem thẻ nằm bên phải chữ. Bóng đổ phẳng dưới chân Pan là một phần hình vẽ của cô, cái bóng duy nhất trên trang.
+
 ## Sửa nội dung
 
 Chỉ sửa tệp trong `data/` rồi chạy `pnpm build`. Ghi sai thì lệnh dừng và nói ô nào sai. Điều gì chưa chắc thì để `null` hay `[]`: phần đó ẩn hẳn, không để lại chỗ trống. Không bao giờ ghi điều đoán, không đăng số tài khoản hay mã QR trả tiền. Website không nhận đơn.
@@ -80,12 +89,13 @@ Nhóm có `"addOn": true` là topping (giá viết `+10.000đ`). Mọi topping c
 | `zalo`, `facebook`, `parking`, `seating` | mỗi ô một dòng hay một liên kết |
 | `legalName` | dòng hộ kinh doanh ở chân trang |
 | `tray` | `true`: mục khay hai ly |
+| `pan` | `true`: mục “Ai là chủ quán thế?”, Pan và tấm bản đồ tự lật |
 
 `data/site.json`: `url` là địa chỉ của trang. Có tên miền thì đổi `url` và thêm `src/static/CNAME`.
 
 ## Hình vẽ
 
-Mọi hình trong `src/art/` do `scripts/draw/` vẽ, `pnpm draw` vẽ lại tất cả: ruột vòng (`ruot-….svg`, `cores.mjs`) và ly (`ly-….svg`, `cups.mjs`) có viền mực nâu than, logo lớn (`ten-oola.svg`, `logo.mjs`), hình mặt tiền quán của banner (`mat-tien.svg`) và hình ghim bản đồ của mục quán ở đâu (`dia-diem.svg`), hai hình này do `matTien()` và `diaDiem()` trong `scripts/draw/mat-tien.mjs` vẽ, và khay hai ly (`khay-quai.svg`, `khayQuai()` trong `khay.mjs`, hai ly lấy từ `cups.mjs`). Unit test so danh sách tệp trong `src/art/` với danh sách mà `pnpm draw` vẽ ra: không tệp nào giữ bằng tay. Món mới cần ruột mới: thêm vào `scripts/draw/cores.mjs`, chạy `pnpm draw`. Ruột chỉ vẽ thứ có trong ly; bài kiểm tra so từng ruột với tên và thành phần của món.
+Mọi hình trong `src/art/` do `scripts/draw/` vẽ, `pnpm draw` vẽ lại tất cả: ruột vòng (`ruot-….svg`, `cores.mjs`) và ly (`ly-….svg`, `cups.mjs`) có viền mực nâu than, logo lớn (`ten-oola.svg`, `logo.mjs`), hình mặt tiền quán của banner (`mat-tien.svg`) và hình ghim bản đồ của mục quán ở đâu (`dia-diem.svg`), hai hình này do `matTien()` và `diaDiem()` trong `scripts/draw/mat-tien.mjs` vẽ, và khay hai ly (`khay-quai.svg`, `khayQuai()` trong `khay.mjs`, hai ly lấy từ `cups.mjs`). Unit test so danh sách tệp trong `src/art/` với danh sách mà `pnpm draw` vẽ ra: không tệp nào giữ bằng tay. Món mới cần ruột mới: thêm vào `scripts/draw/cores.mjs`, chạy `pnpm draw`. Ruột chỉ vẽ thứ có trong ly; bài kiểm tra so từng ruột với tên và thành phần của món. Hình của mục Pan nằm riêng ở `src/pan/`, chép từ bộ hình của Pan, không do `pnpm draw` vẽ.
 
 Trang dựa vào khung của `mat-tien.svg`: rộng 1600, cao 900 đơn vị, mặt tiền quán chiếm 730 đơn vị bên phải, khoảng sân bên trái chỉ nằm trong 34,5% phía dưới, một nền đất chạy suốt chiều ngang. Nhờ vậy ở màn hình rộng chữ của banner đứng trên cao bên trái mà không chạm hình; ở điện thoại hình bị cắt từ bên trái. Thảm cỏ còn được vẽ tiếp về bên trái, ra ngoài khung, tới khoảng 905 đơn vị bên trái mép khung, và tệp ghi `preserveAspectRatio="xMaxYMax meet"`: khi cửa sổ rộng hơn hình (banner dẹt hơn 16:9), ô hình rộng bằng cả banner, hình vẫn bám mép phải và mép dưới, phần cỏ ngoài khung hiện ra tới mép trái nên không có dải trống. Chiều rộng và chiều cao đọc từ chính tệp. Hai hình chỉ gồm nét và mảng màu: không chữ, không ảnh, không gradient, không `style`; `mat-tien.svg` dưới 60 kB, `dia-diem.svg` dưới 10 kB.
 
@@ -101,13 +111,13 @@ pnpm preview     # dựng rồi mở ở http://localhost:4173/
 pnpm test        # dựng, quét khóa bí mật, liên kết, HTML, unit test, Playwright
 pnpm draw        # vẽ lại src/art/ (ruột, ly, logo lớn, mặt tiền quán, ghim bản đồ, khay hai ly) và ba tệp src/logo/
 pnpm icons       # vẽ lại biểu tượng và ảnh chia sẻ từ src/logo/, src/art/, thực đơn và main.css
-node scripts/screenshots.mjs <thư mục> dist index.html@390 index.html@1440
+node scripts/screenshots.mjs <thư mục> dist index.html@390 index.html+ecopark@390 index.html@1440   # +ecopark: mặt Ecopark của tấm bản đồ
 node scripts/check-secrets.mjs --history   # chạy một lần trước lần đẩy đầu tiên lên kho công khai
 ```
 
 Cài trình duyệt cho Playwright một lần: `pnpm exec playwright install chromium`.
 
-`pnpm test` kiểm: thực đơn chép hai lần và so nhau; từng thông tin lúc có và lúc không; câu đáp nào cũng khớp dữ liệu ở cả ba bản dựng; banner theo đúng mục Banner ở trên: ở 15 cửa sổ xếp ngang và 13 cửa sổ xếp dọc, banner cùng đầu trang kết thúc đúng ở mép dưới màn hình đầu (ở điện thoại là mép trên của thanh dưới, lệch không quá 1 px), chữ không chạm hình, câu gọi và câu đáp mỗi câu một dòng; ở 3 cửa sổ nằm ngang thấp thì hình có màn hình riêng dưới chữ; cửa sổ xếp ngang mà thấp thì hình giữ 28 rem; câu đáp của banner không nhỏ hơn câu đáp nào bên dưới ở 18 cửa sổ, cả hai tiếng; cửa sổ rộng hơn hình thì thảm cỏ vẫn chạy tới mép trái, quán vẫn bám mép phải; món của ngày theo đúng quy tắc (cùng ngày cùng món, 23:59 và 0:00 giờ Việt Nam khác món, nút “Đổi món khác” bằng chuột, ngón tay và bàn phím, chữ O bằng chuột và ngón tay, chữ O, nút và các phần quanh khối chữ không xê dịch khi đổi món; ở 13 cửa sổ rộng từ 900 px và cao từ 700 px, phần này kể cả nút nằm gọn trong một màn hình, ở 2 cửa sổ thấp hơn vẫn thấy trọn nút, ở 6 cỡ điện thoại nút nằm trên thanh dưới); 27 cỡ màn hình từ 320 đến 3840 px không tràn, không cắt chữ, không chồng chữ; chữ phóng 150% sạch ở 10 cỡ, phóng 200% không đẩy trang chạy ngang từ 360 px (điện thoại 320 px phóng 200% còn chật); người đọc tự giãn dòng và giãn chữ (WCAG 1.4.12) thì không mất chữ nào ở 6 cỡ; các ô topping cao bằng nhau; thực đơn hai cột đọc theo thứ tự của `menu.json`; nút cao 44 px, không bị hình nào che; WCAG 2.2 AA; bàn phím; tắt JavaScript; trang chủ dưới 400 kB; CSP chặt, không gọi ra ngoài, không cookie; không ngoặc vuông, không chữ mẫu, không điều chưa xác nhận.
+`pnpm test` kiểm: thực đơn chép hai lần và so nhau; từng thông tin lúc có và lúc không; câu đáp nào cũng khớp dữ liệu ở cả ba bản dựng; banner theo đúng mục Banner ở trên: ở 15 cửa sổ xếp ngang và 13 cửa sổ xếp dọc, banner cùng đầu trang kết thúc đúng ở mép dưới màn hình đầu (ở điện thoại là mép trên của thanh dưới, lệch không quá 1 px), chữ không chạm hình, câu gọi và câu đáp mỗi câu một dòng; ở 3 cửa sổ nằm ngang thấp thì hình có màn hình riêng dưới chữ; cửa sổ xếp ngang mà thấp thì hình giữ 28 rem; câu đáp của banner không nhỏ hơn câu đáp nào bên dưới ở 18 cửa sổ, cả hai tiếng; cửa sổ rộng hơn hình thì thảm cỏ vẫn chạy tới mép trái, quán vẫn bám mép phải; món của ngày theo đúng quy tắc (cùng ngày cùng món, 23:59 và 0:00 giờ Việt Nam khác món, nút “Đổi món khác” bằng chuột, ngón tay và bàn phím, chữ O bằng chuột và ngón tay, chữ O, nút và các phần quanh khối chữ không xê dịch khi đổi món; ở 13 cửa sổ rộng từ 900 px và cao từ 700 px, phần này kể cả nút nằm gọn trong một màn hình, ở 2 cửa sổ thấp hơn vẫn thấy trọn nút, ở 6 cỡ điện thoại nút nằm trên thanh dưới); 27 cỡ màn hình từ 320 đến 3840 px không tràn, không cắt chữ, không chồng chữ; chữ phóng 150% sạch ở 10 cỡ, phóng 200% không đẩy trang chạy ngang từ 360 px (điện thoại 320 px phóng 200% còn chật); người đọc tự giãn dòng và giãn chữ (WCAG 1.4.12) thì không mất chữ nào ở 6 cỡ; các ô topping cao bằng nhau; thực đơn hai cột đọc theo thứ tự của `menu.json`; nút cao 44 px, không bị hình nào che; tấm bản đồ của Pan lật đúng 5 giây một mặt và chỉ khi đang nằm trên màn hình, chọn mặt nào thì đứng ở mặt đó, không chữ nào và không ghim nào bị cắt hay bị che ở 11 cỡ từ 320 đến 1920 px, cả khi chữ phóng 200%; WCAG 2.2 AA; bàn phím; tắt JavaScript; trang chủ dưới 480 kB; CSP chặt, không gọi ra ngoài, không cookie; không ngoặc vuông, không chữ mẫu, không điều chưa xác nhận.
 
 `.github/workflows/pages.yml` chỉ đăng khi bấm tay; `test.yml` chạy kiểm tra. Thư viện Playwright, axe và html-validate chỉ để kiểm tra, không nằm trong trang.
 

@@ -35,6 +35,7 @@ const HOME = {
   sweet: /id="ngot-t"/,
   toppings: /id="topping"/,
   tray: /id="hai-ly"/,
+  pan: /id="chu-quan"/,
   place: /id="quan"/,
   facts: /<ul class="ds">/,
   status: /data-hours-status/,
@@ -62,6 +63,8 @@ const TABLE = [
   ['holidays without hours', { holidays: 'Tết' }, {}, []],
   ['tray', { tray: true }, {}, ['tray']],
   ['tray false', { tray: false }, {}, []],
+  ['pan', { pan: true }, {}, ['pan']],
+  ['pan false', { pan: false }, {}, []],
   ['a dish', {}, group({}), ['menuButton', 'dishOfDay']],
   ['a dish without a ring core', {}, group({ core: null }), ['menuButton']],
   ['a dish on the shelf', {}, group({ shelf: true, cup: 'tran-chau' }), ['menuButton', 'dishOfDay', 'shelf', 'closingShelf']],
@@ -329,6 +332,31 @@ describe('the closing shelf above the footer: up to three different drawn cups, 
       assert.equal((shelf.match(/ alt=""/g) || []).length, 4);
       assert.doesNotMatch(shelf, /<a\b|<button|tabindex|href=/);
     }
+  });
+});
+
+describe('Pan and the map: on the home page alone, straight before the block "where"', () => {
+  const sections = (html) => [...html.matchAll(/<section class="([a-z-]+)/g)].map((m) => m[1]);
+  test('with and without the parts around it', () => {
+    for (const file of ['index.html', 'en/index.html']) {
+      assert.deepEqual(sections(render({ pan: true })[file]), ['mo-dau', 'pan'], file);
+      assert.deepEqual(sections(render({ pan: true, tray: true, area: 'Khu Thử' })[file]), ['mo-dau', 'khay', 'pan', 'quan'], file);
+    }
+  });
+  test('its stylesheet after the main one and its script, on the two home pages and nowhere else', () => {
+    const pages = render({ pan: true, area: 'Khu Thử' }, group({}));
+    for (const [file, html] of Object.entries(pages)) {
+      if (!file.endsWith('index.html')) assert.doesNotMatch(html, /\bpan\b|chu-quan/i, file);
+      else assert.match(html, /<link rel="stylesheet" href="(\.\.\/)?assets\/main\.css">\n<link rel="stylesheet" href="(\.\.\/)?assets\/pan\.css">\n<script src="(\.\.\/)?assets\/site\.js"><\/script>\n<script src="(\.\.\/)?assets\/pan\.js" defer><\/script>/, file);
+    }
+    for (const html of Object.values(render({ area: 'Khu Thử' }, group({})))) assert.doesNotMatch(html, /assets\/pan/);
+  });
+  test('the two other shops by their names, this one marked; the names stay Vietnamese on the English page', () => {
+    const names = (html) => [...html.match(/<ul class="pan-quan">[\s\S]*?<\/ul>/)[0].matchAll(/<span class="pan-ten">([\s\S]*?)<\/span><\/li>/g)].map((m) => m[1]);
+    const pages = render({ pan: true });
+    assert.deepEqual(names(pages['index.html']), ['<span>Xô Đây</span>', '<span>Oola Ecopark</span> <em>quán này</em>', '<span>Bánh Mì Hội An</span>']);
+    assert.deepEqual(names(pages['en/index.html']), ['<span lang="vi">Xô Đây</span>', '<span lang="vi">Oola Ecopark</span> <em>this shop</em>', '<span lang="vi">Bánh Mì Hội An</span>']);
+    for (const html of Object.values(pages)) assert.doesNotMatch(html, /pand/i, 'she is called Pan, nothing longer');
   });
 });
 

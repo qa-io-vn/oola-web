@@ -39,7 +39,7 @@ test('the three fonts are the ones on the page: Philosopher answers, Patrick Han
 });
 
 test.describe('a first visit on a phone is light', () => {
-  for (const [file, limit] of [['index.html', 400], ['thuc-don.html', 500], ['en/index.html', 400]]) {
+  for (const [file, limit] of [['index.html', 480], ['thuc-don.html', 500], ['en/index.html', 480]]) {
     test(`${file}: under ${limit} kB with every drawing loaded`, async ({ browser }, testInfo) => {
       test.skip(!isPhone(testInfo), 'phone only');
       const page = await browser.newPage({ viewport: { width: 390, height: 844 } }); // the real clock: a set one hides the timings
@@ -92,11 +92,11 @@ test.describe('a first visit on a phone is light', () => {
 });
 
 test.describe('the filled build shows every part', () => {
-  test('home: the dish of the day, shelf, new, sugar levels, toppings with their own prices, tray, place with its facts', async ({ page }, testInfo) => {
+  test('home: the dish of the day, shelf, new, sugar levels, toppings with their own prices, tray, Pan and the map, place with its facts', async ({ page }, testInfo) => {
     await page.goto(`${FILLED}index.html`);
-    for (const id of ['mon-ngay-t', 'ke-t', 'moi-t', 'ngot-t', 'them-t', 'khay-t', 'quan-t']) await expect(page.locator(`#${id}`)).toBeVisible();
-    await expect(page.locator('main > section .goi')).toHaveText(['“Khát rồi, uống gì đây?”', '“Chưa biết chọn gì?”', '“Trà gì nào?”', '“Có gì mới không?”', '“Ngọt bao nhiêu là vừa?”', '“Thêm gì vào ly?”', '“Hai ly thì cầm sao?”', '“Quán ở đâu nhỉ?”']);
-    await expect(page.locator('main > section .dap')).toHaveText(['Một ngụm, ô la!', 'Món của ngày đây!', 'Kệ nhà Oola đây!', 'Trong vòng có món mới!', 'Có 5 mức, bạn chọn.', 'Thêm topping nhé.', 'Hai ly là vừa một khay.', 'Quán ở Khu Thử.']);
+    for (const id of ['mon-ngay-t', 'ke-t', 'moi-t', 'ngot-t', 'them-t', 'khay-t', 'chu-quan-t', 'quan-t']) await expect(page.locator(`#${id}`)).toBeVisible();
+    await expect(page.locator('main > section .goi')).toHaveText(['“Khát rồi, uống gì đây?”', '“Chưa biết chọn gì?”', '“Trà gì nào?”', '“Có gì mới không?”', '“Ngọt bao nhiêu là vừa?”', '“Thêm gì vào ly?”', '“Hai ly thì cầm sao?”', '“Ai là chủ quán thế?”', '“Quán ở đâu nhỉ?”']);
+    await expect(page.locator('main > section .dap')).toHaveText(['Một ngụm, ô la!', 'Món của ngày đây!', 'Kệ nhà Oola đây!', 'Trong vòng có món mới!', 'Có 5 mức, bạn chọn.', 'Thêm topping nhé.', 'Hai ly là vừa một khay.', 'Pan đây!', 'Quán ở Khu Thử.']);
     await expect(page.locator('.nam li')).toHaveCount(5);
     await expect(page.locator('#topping .gia')).toHaveText(['+5.000đ', '+7.000đ']);
     await expect(page.locator('.the-gia')).toHaveCount(0);

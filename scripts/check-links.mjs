@@ -70,7 +70,7 @@ for (const f of htmlFiles) {
   for (const m of html.matchAll(/<meta http-equiv="refresh" content="\d+; url=([^"]+)"/g)) await check(m[1], file, 'refresh');
   for (const m of html.matchAll(/\s(href|src|srcset)="([^"]*)"/g)) {
     if (m[2] === '') problems.push(`${f}: empty ${m[1]}`);
-    else await check(m[2], file, m[1], !!baseTag);
+    else for (const ref of m[1] === 'srcset' ? m[2].split(',').map((candidate) => candidate.trim().split(/\s+/)[0]) : [m[2]]) await check(ref, file, m[1], !!baseTag);
   }
   for (const m of html.matchAll(/<meta[^>]+(?:property="og:(?:url|image)"|name="twitter:image")[^>]+content="([^"]+)"/g)) await check(m[1], file, 'meta');
   for (const m of html.matchAll(/<img\b[^>]*>/g)) {

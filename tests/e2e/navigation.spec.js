@@ -171,7 +171,7 @@ test.describe('the dish of the day in the capital O', () => {
     test(`a press on ${name}, with the mouse or a finger, shows another dish, never the one that shows: the core, the name, the price, the ingredients and the link change, and it is said politely, once`, async ({ page, problems }, testInfo) => {
       await page.goto('index.html');
       const dishes = await dishData(page);
-      await expect(page.locator('button')).toHaveCount(1);
+      await expect(page.locator('.mon-ngay button')).toHaveCount(1);
       const target = page.locator(place);
       const said = page.locator('.mon-ngay [aria-live]');
       await expect(page.locator('[aria-live], [role="status"], [role="alert"]')).toHaveCount(1);
@@ -253,7 +253,7 @@ test.describe('the dish of the day in the capital O', () => {
   });
   test('the room of the button is kept before the script puts it there, so nothing jumps however late the script is', async ({ page }) => {
     await page.addInitScript(() => {
-      const look = () => ({ buttons: document.querySelectorAll('button').length, room: document.querySelector('.mon-ngay .nuts').getBoundingClientRect().height, section: document.querySelector('.mon-ngay').getBoundingClientRect().height, nextTop: document.querySelector('.ke').getBoundingClientRect().top + scrollY });
+      const look = () => ({ buttons: document.querySelectorAll('.mon-ngay button').length, room: document.querySelector('.mon-ngay .nuts').getBoundingClientRect().height, section: document.querySelector('.mon-ngay').getBoundingClientRect().height, nextTop: document.querySelector('.ke').getBoundingClientRect().top + scrollY });
       document.addEventListener('DOMContentLoaded', () => { window.beforeTheScript = look(); });
       window.addEventListener('DOMContentLoaded', () => { window.afterTheScript = look(); });
     });
@@ -269,7 +269,7 @@ test.describe('the dish of the day in the capital O', () => {
   test('by keyboard, with its own words on the button in each language: the dish link, then the one button, then the shelf; the focus stays on the button and shows its ring', async ({ page }) => {
     for (const [f, name] of [['en/index.html', 'Show another pick'], ['index.html', 'Đổi món khác']]) {
       await page.goto(f);
-      const button = page.getByRole('button');
+      const button = page.locator('.mon-ngay').getByRole('button');
       await expect(button).toHaveCount(1);
       await expect(button).toBeVisible();
       await expect(button).toHaveText(name);
@@ -361,11 +361,11 @@ test.describe('the dish of the day in the capital O', () => {
       await page.emulateMedia({ media: 'screen' });
     }
   });
-  test('without a dish to show there is no block; with the script there is one button on the page, the one under the ingredients', async ({ page }) => {
+  test('without a dish to show there is no block; with the script there is one button in it, the one under the ingredients', async ({ page }) => {
     await page.goto(`${EMPTY}index.html`);
     await expect(page.locator('#mon-cua-ngay, .doi-mon, .cham-o, [data-dish-change], template, #dish-data, [aria-live]')).toHaveCount(0);
     await page.goto(`${FILLED}en/index.html`);
-    await expect(page.locator('button')).toHaveCount(1);
+    await expect(page.locator('.mon-ngay button')).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Show another pick' })).toBeVisible();
   });
 });
@@ -390,7 +390,7 @@ test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   test('every page reads and links; no dead button, no mention of one, no room kept for one, no empty "open now"; the O holds one fixed dish', async ({ page }, testInfo) => {
     await page.goto('index.html');
-    await expect(page.locator('button, .cham-o')).toHaveCount(0);
+    await expect(page.locator('button:visible, .cham-o')).toHaveCount(0);
     expect(await page.locator('.mon-ngay .nuts').boundingBox()).toBeNull();
     expect(await page.locator('.mon-ngay').innerText()).not.toMatch(/Đổi món|Chạm/);
     await expect(page.locator('[aria-live]')).toHaveCount(0);
@@ -411,7 +411,7 @@ test.describe('without JavaScript', () => {
     await expect(page.locator('.dong')).toHaveCount(53);
     await page.goto('en/index.html');
     await expect(page.locator('[data-dish-link]')).toHaveText('Roasted Barley Oolong Milk Tea');
-    await expect(page.locator('button, .cham-o')).toHaveCount(0);
+    await expect(page.locator('button:visible, .cham-o')).toHaveCount(0);
     expect(await page.locator('.mon-ngay .nuts').boundingBox()).toBeNull();
     expect(await page.locator('.mon-ngay').innerText()).not.toMatch(/Show another|Tap/);
     await page.goto(`${FILLED}index.html`);

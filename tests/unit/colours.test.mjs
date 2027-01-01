@@ -66,6 +66,18 @@ describe('every pair of text and ground reaches WCAG 2.2 AA (4.5 to 1)', () => {
   });
 });
 
+describe('Pan and the map: the words on the sea, the land and the paper of the legend, and a legend that tells the colours of the map', () => {
+  const pan = readFileSync(new URL('../../src/css/pan.css', import.meta.url), 'utf8');
+  const drawing = (name) => readFileSync(new URL(`../../src/pan/ban-do-${name}.svg`, import.meta.url), 'utf8').toUpperCase();
+  const own = (name) => { const value = pan.match(new RegExp(`--${name}: (#[0-9a-f]{6}|var\\(--([a-z]+)\\));`)); return (value[2] ? colour(value[2]) : value[1]).toUpperCase(); };
+  for (const [name, words, ground] of [['charcoal on the sea', CHARCOAL, own('nuoc')], ['charcoal on the land', CHARCOAL, own('dat')], ['charcoal on the darkest zone under the licence line', CHARCOAL, own('vung-k1')], ['paper on copper (this shop)', own('giay'), COPPER], ['paper on charcoal (the pressed button)', own('giay'), CHARCOAL]]) {
+    test(`${name}: ${contrast(words, ground).toFixed(2)} to 1`, () => assert.ok(contrast(words, ground) >= AA_TEXT));
+  }
+  test('every colour of a legend is a colour of its map', () => {
+    for (const [map, zones] of [['viet-nam', ['v1', 'v2', 'v3']], ['ecopark', ['k1', 'k2', 'k3', 'k4', 'k5']]]) for (const zone of zones) assert.ok(drawing(map).includes(own(`vung-${zone}`)), `${map}: ${zone} ${own(`vung-${zone}`)}`);
+  });
+});
+
 describe('the dotted rules under the rows of the menu and between the facts of the place', () => {
   const RULE_ON_CREAM_AND_WHITE = colour('cham-tren-sua');
   const RULE_ON_SAND = colour('cham-tren-cat');

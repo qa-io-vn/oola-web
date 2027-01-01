@@ -95,11 +95,12 @@ describe('the menu is the shop’s own, dish by dish', () => {
     for (const i of items) assert.equal('priceLarge' in i, false, i.vi);
     assert.deepEqual([MENU.sizes, MENU.note, MENU.options], [null, null, { sugar: [], ice: [] }]);
   });
-  test('about the shop: what its own Google business profile says (2026-12-24); every other fact is still null', () => {
+  test('about the shop: what its own Google business profile says (2026-12-24), and Pan with the map, which the owner asked for (2027-01-01); every other fact is still null', () => {
     const s = json('data/shop.json');
     assert.equal(s.area, 'Ecopark');
     assert.deepEqual(s.line, { vi: 'Trà ô long đậm vị', en: 'Bold oolong tea' });
-    for (const k of SHOP_KEYS.filter((x) => !['area', 'line', 'address', 'addressParts', 'mapsLink', 'phone', 'hours'].includes(x))) assert.equal(s[k], null, k);
+    for (const k of SHOP_KEYS.filter((x) => !['area', 'line', 'address', 'addressParts', 'mapsLink', 'phone', 'hours', 'pan'].includes(x))) assert.equal(s[k], null, k);
+    assert.equal(s.pan, true);
     assert.equal(s.address.vi, 'S02 Thuỷ Tiên 1, Khu đô thị Ecopark, Phụng Công, Hưng Yên');
     assert.equal(s.phone, '0977 287 042');
     assert.deepEqual(s.hours.map((h) => [h.days.length, h.open, h.close]), [[7, '07:00', '23:00']]);
@@ -276,7 +277,7 @@ describe('the drawings', () => {
   // security: an SVG is a document; ours are shapes only
   test('no script, link, outside address, style or text in any SVG; all under 60 kB; ids that cannot clash', () => {
     const ids = new Set();
-    for (const [dir, f] of ['art', 'logo'].flatMap((d) => readdirSync(path.join(root, 'src', d)).map((x) => [d, x]))) {
+    for (const [dir, f] of ['art', 'logo', 'pan'].flatMap((d) => readdirSync(path.join(root, 'src', d)).filter((x) => x.endsWith('.svg')).map((x) => [d, x]))) {
       const s = readFileSync(path.join(root, 'src', dir, f), 'utf8');
       assert.ok(s.length < 60_000, `${f}: ${s.length} bytes`);
       assert.doesNotMatch(s, /<script|<foreignObject|<image|<use|<style|<text|\son\w+=|href=|javascript:|data:|<!ENTITY/i, f);

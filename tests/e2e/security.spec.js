@@ -34,14 +34,14 @@ test.describe('static checks on the built output', () => {
         for (const [, attrs, body] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
           if (/type="application\/(ld\+)?json"/.test(attrs)) expect(() => JSON.parse(body), f).not.toThrow();
           else {
-            expect(attrs, f).toMatch(/^ src="(\.\.\/)?assets\/site\.js"$/);
+            expect(attrs, f).toMatch(/^ src="(\.\.\/)?assets\/(site\.js"|pan\.js" defer)$/);
             expect(body.trim(), f).toBe('');
           }
         }
         expect(html, f).not.toMatch(/<(iframe|object|embed|form|input|textarea|select)\b/i);
         // only these outside names appear: the vocabularies of the markup and, in the filled build, the shop's own links
         const hosts = new Set([...html.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((x) => x[1].toLowerCase()));
-        const allowed = [new URL(SITE_URL).hostname, 'schema.org', 'www.w3.org', ...(out === 'dist-empty' ? [] : ['maps.app.goo.gl']), ...(out === 'dist-filled' ? ['zalo.me', 'www.facebook.com'] : [])];
+        const allowed = [new URL(SITE_URL).hostname, 'schema.org', 'www.w3.org', ...(out === 'dist-empty' ? [] : ['maps.app.goo.gl', 'www.openstreetmap.org']), ...(out === 'dist-filled' ? ['zalo.me', 'www.facebook.com'] : [])];
         for (const h of hosts) expect(allowed, `${f}: ${h}`).toContain(h);
       }
     });
