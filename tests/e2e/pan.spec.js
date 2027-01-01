@@ -389,6 +389,28 @@ test('the drawing of Việt Nam has both groups of islands, east of the mainland
   expect(GROUPS['Trường Sa'].bottom).toBeGreaterThan(GROUPS['Hoàng Sa'].bottom + 200);
 });
 
+// One point in each place that a legend names, between the small drawings that stand on it, in the units of the map.
+const PLACES = {
+  vn: { 'Miền Bắc': [430, 150], 'Miền Trung': [520, 420], 'Miền Nam': [450, 760] },
+  ep: { 'Khu có ba quán': [600, 720], 'Hồ Thiên Nga': [520, 330], 'West Bay': [290, 600], 'Aqua Bay': [700, 340], 'Sân bóng Edison': [911, 600], 'Trường Edison': [850, 800] },
+};
+test('each row of a legend has the colour that its place has on the map', async ({ page }, testInfo) => {
+  test.skip(isPhone(testInfo), 'colours are the same at every size');
+  const onTheMap = {};
+  for (const [side, map] of [['vn', VIETNAM], ['ep', ECOPARK]]) {
+    await page.setContent(map);
+    onTheMap[side] = await page.evaluate((places) => places.map(([name, [x, y]]) => {
+      const at = new DOMPoint(x, y).matrixTransform(document.querySelector('svg').getScreenCTM());
+      return [name, getComputedStyle(document.elementFromPoint(at.x, at.y)).fill];
+    }), Object.entries(PLACES[side]));
+  }
+  await page.goto('index.html');
+  for (const side of ['vn', 'ep']) {
+    const rows = await page.locator(`.pan-mat.${side} .pan-cg li:not(:has(.m-ghim))`).evaluateAll((all) => all.map((row) => [row.textContent, getComputedStyle(row.querySelector('i')).backgroundColor]));
+    expect(rows, side).toEqual(onTheMap[side]);
+  }
+});
+
 test.describe('no word, no pin and no legend is cut or covered, each pin stands on its place, Hoàng Sa and Trường Sa stand on the card, on both sides, in both languages, also with the text at 200%', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
   for (const width of [320, 351, 352, 360, 390, 616, 704, 744, 767, 768, 800, 1099, 1100, 1152, 1153, 1280, 1920]) {
